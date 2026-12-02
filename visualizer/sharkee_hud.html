@@ -4064,14 +4064,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             height: 0 !important;
         }
         /* Timely Autopilot Flight Messages Ticker & Timeline Drawer */
-        .aero-btn-msgs {
-            width: auto !important;
-            padding: 0 8px !important;
-            gap: 5px;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 0.2px;
-        }
         .live-msg-badge {
             background: rgba(34, 197, 94, 0.18);
             color: #30d158;
@@ -4084,33 +4076,11 @@ body:not(.dark-mode) .msg-toast-ticker {
             font-variant-numeric: tabular-nums;
             line-height: 15px;
         }
-        .aero-btn-msgs.has-warn .live-msg-badge {
-            background: rgba(255, 159, 10, 0.2);
-            color: #ff9f0a;
-            border-color: rgba(255, 159, 10, 0.45);
-        }
-        .aero-btn-msgs.has-err .live-msg-badge {
-            background: rgba(255, 69, 58, 0.2);
-            color: #ff453a;
-            border-color: rgba(255, 69, 58, 0.45);
-        }
         [data-theme="light-clean"] .live-msg-badge,
         body:not(.dark-mode) .live-msg-badge {
             background: #ecfdf5;
             color: #00a840;
             border-color: #86efac;
-        }
-        [data-theme="light-clean"] .aero-btn-msgs.has-warn .live-msg-badge,
-        body:not(.dark-mode) .aero-btn-msgs.has-warn .live-msg-badge {
-            background: #fff7ed;
-            color: #eb5a00;
-            border-color: #fdba74;
-        }
-        [data-theme="light-clean"] .aero-btn-msgs.has-err .live-msg-badge,
-        body:not(.dark-mode) .aero-btn-msgs.has-err .live-msg-badge {
-            background: #fef2f2;
-            color: #e51919;
-            border-color: #fca5a5;
         }
         #live-msg-ticker {
             position: fixed;
@@ -4219,52 +4189,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             align-items: center;
             gap: 6px;
         }
-        .md-controls {
-            display: flex;
-            gap: 6px;
-            padding: 7px 10px;
-            border-bottom: 1px solid #222936;
-            background: #10131b;
-        }
-        .md-input {
-            flex: 1;
-            height: 26px;
-            background: #0b0e14;
-            border: 1px solid #2a3242;
-            border-radius: 4px;
-            padding: 0 8px;
-            color: #f1f5f9;
-            font-size: 10.5px;
-            outline: none;
-        }
-        .md-input:focus { border-color: #22c55e; }
-        .md-select {
-            height: 26px;
-            background: #0b0e14;
-            border: 1px solid #2a3242;
-            border-radius: 4px;
-            padding: 0 6px;
-            color: #e2e8f0;
-            font-size: 10.5px;
-            outline: none;
-        }
-        .md-sync-btn {
-            height: 22px;
-            padding: 0 8px;
-            border-radius: 10px;
-            font-size: 9.5px;
-            font-weight: 700;
-            border: 1px solid #334155;
-            background: #1e293b;
-            color: #cbd5e1;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .md-sync-btn.active {
-            background: #16a34a;
-            border-color: #22c55e;
-            color: #ffffff;
-        }
         #drawer-messages-list {
             flex: 1;
             overflow-y: auto;
@@ -4297,34 +4221,11 @@ body:not(.dark-mode) .msg-toast-ticker {
         body:not(.dark-mode) .md-header { background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
         [data-theme="light-clean"] .md-title,
         body:not(.dark-mode) .md-title { color: #0f172a; }
-        [data-theme="light-clean"] .md-controls,
-        body:not(.dark-mode) .md-controls { background: #f1f5f9; border-bottom: 1px solid #e2e8f0; }
-        [data-theme="light-clean"] .md-input,
-        [data-theme="light-clean"] .md-select,
-        body:not(.dark-mode) .md-input,
-        body:not(.dark-mode) .md-select {
-            background: #ffffff;
-            border-color: #cbd5e1;
-            color: #0f172a;
-        }
-        [data-theme="light-clean"] .md-sync-btn,
-        body:not(.dark-mode) .md-sync-btn {
-            background: #ffffff;
-            border-color: #cbd5e1;
-            color: #334155;
-        }
-        [data-theme="light-clean"] .md-sync-btn.active,
-        body:not(.dark-mode) .md-sync-btn.active {
-            background: #16a34a;
-            border-color: #15803d;
-            color: #ffffff;
-        }
         [data-theme="light-clean"] .md-msg-row:hover,
         body:not(.dark-mode) .md-msg-row:hover {
             filter: none;
             background: #f0f7ff !important;
         }
-        body.atis-mode-active #btn-open-messages-drawer,
         body.atis-mode-active #live-msg-ticker,
         body.atis-mode-active #messages-drawer {
             display: none !important;
@@ -4602,13 +4503,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
             <span id="toolbar-msg-dot" class="toolbar-dot-badge" style="display:none;"></span>
-        </button>
-        <button class="toolbar-btn aero-btn-msgs" id="btn-open-messages-drawer" onclick="toggleMessagesDrawer()" title="Autopilot Messages (Timely Sync with Log)">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-            </svg>
-            <span>MSGS</span>
-            <span id="main-msg-count-badge" class="live-msg-badge">0</span>
         </button>
         <button class="toolbar-btn" id="btn-open-cesium" title="Open 3D Terrain Map (Cesium)">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -5895,18 +5789,8 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <span id="drawer-msg-badge" class="live-msg-badge">0/0 MSGS</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
-                <button type="button" id="btn-msgs-sync-toggle" class="md-sync-btn active" onclick="toggleMessagesTimelineSync()" title="Show only messages reached up to current playback time">LIVE SYNC</button>
                 <button type="button" class="avionics-close-dot" onclick="toggleMessagesDrawer()" title="Close">&times;</button>
             </div>
-        </div>
-        <div class="md-controls">
-            <input type="text" id="drawer-msg-search" class="md-input" placeholder="Filter messages..." oninput="filterDrawerMessages(this.value)" />
-            <select id="drawer-msg-severity" class="md-select" onchange="filterDrawerMessagesBySeverity(this.value)">
-                <option value="all">All</option>
-                <option value="warn">Warn / Error</option>
-                <option value="notice">Notice</option>
-                <option value="info">Info</option>
-            </select>
         </div>
         <div id="drawer-messages-list"></div>
     </div>
@@ -6154,10 +6038,7 @@ body:not(.dark-mode) .msg-toast-ticker {
         var waypointGroup = null;
         var currentTimeCursor = 0;
         var currentFlightMessages = [];
-        var currentDrawerSearch = '';
-        var currentDrawerSeverity = 'all';
         var sitlSessionStartEpochSec = null;
-        var drawerSyncToTime = true;
         var lastTimedMsgIdx = -2;
         var lastTickerPulseTimer = null;
 
@@ -7039,16 +6920,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             updateMessagesForTime(typeof currentTimeCursor === 'number' ? currentTimeCursor : 0, true);
         }
 
-        function toggleMessagesTimelineSync() {
-            drawerSyncToTime = !drawerSyncToTime;
-            const btn = document.getElementById('btn-msgs-sync-toggle');
-            if (btn) {
-                btn.classList.toggle('active', drawerSyncToTime);
-                btn.textContent = drawerSyncToTime ? 'LIVE SYNC' : 'ALL MSGS';
-            }
-            renderDrawerMessagesList();
-        }
-
         function updateMessagesForTime(timeSec, forceRender = false) {
             const total = currentFlightMessages.length;
             const t = Math.max(0, Number(timeSec) || 0);
@@ -7065,19 +6936,11 @@ body:not(.dark-mode) .msg-toast-ticker {
             lastTimedMsgIdx = activeIdx;
 
             const shownCount = activeIdx + 1;
-            const countBadge = document.getElementById('main-msg-count-badge');
             const drawerBadge = document.getElementById('drawer-msg-badge');
-            const navBtn = document.getElementById('btn-open-messages-drawer');
-            if (countBadge) countBadge.textContent = total > 0 ? `${shownCount}/${total}` : '0';
             if (drawerBadge) drawerBadge.textContent = `${shownCount}/${total} MSGS`;
 
             const isLight = isMessagesLightTheme();
             const activeMsg = activeIdx >= 0 ? currentFlightMessages[activeIdx] : null;
-            if (navBtn) {
-                navBtn.classList.remove('has-warn', 'has-err');
-                if (activeMsg && activeMsg.severity <= 3) navBtn.classList.add('has-err');
-                else if (activeMsg && activeMsg.severity === 4) navBtn.classList.add('has-warn');
-            }
 
             const tickerEl = document.getElementById('live-msg-ticker');
             const tTime = document.getElementById('lmt-time');
@@ -7172,37 +7035,28 @@ body:not(.dark-mode) .msg-toast-ticker {
                 if ((m.time || 0) <= tNow + 0.05) latestReachedOrigIdx = idx;
             });
 
-            const filtered = [];
+            const reached = [];
             currentFlightMessages.forEach((m, origIdx) => {
-                if (drawerSyncToTime && (m.time || 0) > tNow + 0.05) return;
-                const s = String(m.text || '').toLowerCase();
-                const matchSearch = !currentDrawerSearch || s.includes(currentDrawerSearch);
-                const sevCfg = getMessageSevConfig(m.severity, isLight);
-                let matchSev = true;
-                if (currentDrawerSeverity === 'warn') matchSev = sevCfg.level === 'warn';
-                else if (currentDrawerSeverity === 'notice') matchSev = sevCfg.level === 'notice';
-                else if (currentDrawerSeverity === 'info') matchSev = sevCfg.level === 'info';
-                if (matchSearch && matchSev) {
-                    filtered.push({ m, origIdx, sevCfg });
+                if ((m.time || 0) <= tNow + 0.05) {
+                    reached.push({ m, origIdx, sevCfg: getMessageSevConfig(m.severity, isLight) });
                 }
             });
 
-            if (filtered.length === 0) {
+            if (reached.length === 0) {
                 const emptyText = currentFlightMessages.length === 0
                     ? 'No autopilot messages in this log.'
-                    : (drawerSyncToTime ? `No messages reached by [${formatMsgClock(tNow)}]. Scrub forward or switch to ALL MSGS.` : 'No matching messages.');
+                    : `No messages reached by [${formatMsgClock(tNow)}].`;
                 listEl.innerHTML = `<div style="color: #64748b; text-align: center; margin-top: 30px; font-size: 11px;">${emptyText}</div>`;
                 return;
             }
 
             let activeRowEl = null;
-            filtered.forEach(({ m, origIdx, sevCfg }) => {
-                const isFuture = (m.time || 0) > tNow + 0.05;
+            reached.forEach(({ m, origIdx, sevCfg }) => {
                 const isCurrent = origIdx === latestReachedOrigIdx;
                 const timeStr = formatMsgClock(m.time);
 
                 const row = document.createElement('div');
-                row.className = 'md-msg-row' + (isCurrent ? ' is-active-msg' : '') + (isFuture ? ' is-future-msg' : '');
+                row.className = 'md-msg-row' + (isCurrent ? ' is-active-msg' : '');
                 row.style.cssText = `background: ${sevCfg.bg}; border: 1px solid ${sevCfg.border};`;
                 row.title = `Click to seek playback to ${timeStr}`;
                 row.onclick = () => {
@@ -7224,7 +7078,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             if (activeRowEl) {
                 activeRowEl.scrollIntoView({ block: 'nearest' });
-            } else if (drawerSyncToTime) {
+            } else {
                 listEl.scrollTop = listEl.scrollHeight;
             }
         }
@@ -7237,21 +7091,9 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (!isOpen) {
                 renderDrawerMessagesList();
             }
-            const btn = document.getElementById('btn-open-messages-drawer');
-            if (btn) btn.classList.toggle('active', !isOpen);
         }
 
-        function filterDrawerMessages(searchVal) {
-            currentDrawerSearch = (searchVal || '').toLowerCase();
-            renderDrawerMessagesList();
-        }
-
-        function filterDrawerMessagesBySeverity(sevVal) {
-            currentDrawerSeverity = sevVal;
-            renderDrawerMessagesList();
-        }
-
-        // Seed ticker & badge cleanly at startup
+        // Seed ticker cleanly at startup
         populateMessagesDrawer(currentFlightMessages);
 
         const btnCloseMessages = document.getElementById('btn-close-messages');
