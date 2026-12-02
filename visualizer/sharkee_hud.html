@@ -1714,7 +1714,8 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         .compass-telemetry-row .val {
             font-weight: 700;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Mono", Consolas, monospace;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
             white-space: nowrap;
             font-size: 11px;
         }
@@ -9418,7 +9419,7 @@ body:not(.dark-mode) .msg-toast-ticker {
         compassModeBtn.onclick = () => {
             compassMode = (compassMode === 'hdg_up') ? 'north_up' : 'hdg_up';
             compassModeBtn.innerText = (compassMode === 'hdg_up') ? 'HDG UP' : 'NORTH UP';
-            updateCompass();
+            updateCompass(true);
         };
 
         function getCardinal(deg) {
@@ -9427,12 +9428,42 @@ body:not(.dark-mode) .msg-toast-ticker {
             return directions[idx];
         }
 
-        function updateCompass() {
+        function getCompassCardinalHysteresis(deg, prevLabel) {
+            const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+            const norm = ((deg % 360) + 360) % 360;
+            const exactIdx = Math.round(norm / 22.5) % 16;
+            if (prevLabel) {
+                const prevIdx = directions.indexOf(prevLabel);
+                if (prevIdx >= 0 && prevIdx !== exactIdx) {
+                    const prevCenter = prevIdx * 22.5;
+                    let diff = Math.abs(norm - prevCenter);
+                    if (diff > 180) diff = 360 - diff;
+                    if (diff < 14.5) return prevLabel;
+                }
+            }
+            return directions[exactIdx];
+        }
+
+        let compassSmoothWindN = 0;
+        let compassSmoothWindE = 0;
+        let compassWindFilterInit = false;
+        let compassStableWindDir = 0;
+        let compassLastWindCard = 'N';
+        let compassSmoothDriftDeg = 0;
+        let compassDriftFilterInit = false;
+        let compassLastSampleTs = 0;
+        let compassLastTextUpdateTs = 0;
+
+        function setTextIfChanged(el, nextText) {
+            if (el && el.textContent !== nextText) {
+                el.textContent = nextText;
+            }
+        }
+
+        function updateCompass(immediate = false) {
             const hdgValEl = document.getElementById('compass-hdg-val');
             const trkValEl = document.getElementById('compass-trk-val');
             const rotatorEl = document.getElementById('compass-rotator');
-            const windArrowEl = document.getElementById('compass-wind-arrow');
-            const aircraftSymbolEl = document.getElementById('compass-aircraft-symbol');
             const trkBugEl = document.getElementById('compass-trk-bug');
             const windSummaryEl = document.getElementById('compass-wind-summary');
             const compValEl = document.getElementById('compass-components-val');
@@ -9440,32 +9471,48 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             if (!rotatorEl) return;
 
+            const nowMs = performance.now();
+            const dtSec = compassLastSampleTs > 0 ? Math.max(0.001, Math.min(1.0, (nowMs - compassLastSampleTs) / 1000.0)) : 0.1;
+            compassLastSampleTs = nowMs;
+
             // Direct Mission Planner Wind Telemetry
             const activeWindSpd = hasPlaneWind ? planeWindSpd : currentWindSpd;
             const activeWindDir = hasPlaneWind ? planeWindDir : currentWindDir;
 
-            // 1. Digital HDG Readout
-            const hdgInt = Math.round((planeHeading % 360 + 360) % 360);
-            if (hdgValEl) hdgValEl.innerText = hdgInt.toString().padStart(3, '0');
+            const rawRad = (activeWindDir * Math.PI) / 180.0;
+            const rawWindN = activeWindSpd * Math.cos(rawRad);
+            const rawWindE = activeWindSpd * Math.sin(rawRad);
 
-            // 2. Track readout
-            let trkInt = null;
-            if (planeGroundTrack !== null && planeGroundspeed > 0.5) {
-                trkInt = Math.round((planeGroundTrack % 360 + 360) % 360);
-                if (trkValEl) trkValEl.innerText = trkInt.toString().padStart(3, '0');
+            if (immediate || !compassWindFilterInit) {
+                compassSmoothWindN = rawWindN;
+                compassSmoothWindE = rawWindE;
+                compassWindFilterInit = true;
+                compassStableWindDir = ((activeWindDir % 360) + 360) % 360;
             } else {
-                if (trkValEl) trkValEl.innerText = '---';
+                const alphaW = Math.min(1.0, 1.0 - Math.exp(-dtSec / 1.2));
+                compassSmoothWindN += (rawWindN - compassSmoothWindN) * alphaW;
+                compassSmoothWindE += (rawWindE - compassSmoothWindE) * alphaW;
             }
 
-            // 3. Dial Card & Aircraft Rotation Targets
+            const dispWindSpd = Math.hypot(compassSmoothWindN, compassSmoothWindE);
+            if (dispWindSpd >= 0.25) {
+                compassStableWindDir = ((Math.atan2(compassSmoothWindE, compassSmoothWindN) * 180.0 / Math.PI) + 360.0) % 360.0;
+            } else if (!hasPlaneWind) {
+                compassStableWindDir = ((activeWindDir % 360) + 360) % 360;
+            }
+            const dispWindDir = compassStableWindDir;
+
+            // 1. Digital HDG Readout
+            const hdgInt = Math.round((planeHeading % 360 + 360) % 360);
+            setTextIfChanged(hdgValEl, hdgInt.toString().padStart(3, '0'));
+
+            // 2. Dial Card & Aircraft Rotation Targets (keep 60 FPS visual rotation responsive)
+            const hasValidTrk = planeGroundTrack !== null && planeGroundspeed > 0.5;
             if (compassMode === 'hdg_up') {
                 targetRotatorAngle = -planeHeading;
                 targetAircraftAngle = 0;
-
-                // Wind arrow points along wind flow vector relative to aircraft nose
-                targetWindAngle = activeWindDir - planeHeading + 180;
-
-                if (trkInt !== null && trkBugEl) {
+                targetWindAngle = dispWindDir - planeHeading + 180;
+                if (hasValidTrk && trkBugEl) {
                     targetTrkAngle = planeGroundTrack - planeHeading;
                     trkBugEl.style.display = 'block';
                 } else if (trkBugEl) {
@@ -9474,10 +9521,8 @@ body:not(.dark-mode) .msg-toast-ticker {
             } else {
                 targetRotatorAngle = 0;
                 targetAircraftAngle = planeHeading;
-
-                targetWindAngle = activeWindDir + 180;
-
-                if (trkInt !== null && trkBugEl) {
+                targetWindAngle = dispWindDir + 180;
+                if (hasValidTrk && trkBugEl) {
                     targetTrkAngle = planeGroundTrack;
                     trkBugEl.style.display = 'block';
                 } else if (trkBugEl) {
@@ -9485,39 +9530,67 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
             }
 
-            // 4. Wind Summary Text (Official Aviation Standard: Direction first, then Speed)
+            // Compute & smooth Drift / Crab Angle continuously to avoid async packet jitter during turns
+            const angleDiffRad = ((dispWindDir - planeHeading) * Math.PI) / 180.0;
+            const headwind = dispWindSpd * Math.cos(angleDiffRad);
+            const crosswind = dispWindSpd * Math.sin(angleDiffRad);
+
+            let rawDriftDeg = 0;
+            if (hasValidTrk && planeGroundspeed > 0.8) {
+                rawDriftDeg = planeGroundTrack - planeHeading;
+                while (rawDriftDeg > 180) rawDriftDeg -= 360;
+                while (rawDriftDeg < -180) rawDriftDeg += 360;
+            } else if (planeAirspeed > 2.0 && Math.abs(crosswind) > 0.15) {
+                const ratio = Math.max(-0.95, Math.min(0.95, crosswind / planeAirspeed));
+                rawDriftDeg = (Math.asin(ratio) * 180.0) / Math.PI;
+            }
+            if (immediate || !compassDriftFilterInit) {
+                compassSmoothDriftDeg = rawDriftDeg;
+                compassDriftFilterInit = true;
+            } else {
+                const alphaD = Math.min(1.0, 1.0 - Math.exp(-dtSec / 0.6));
+                compassSmoothDriftDeg += (rawDriftDeg - compassSmoothDriftDeg) * alphaD;
+            }
+
+            // Throttle digital telemetry strip text updates (~4 Hz) so values never flicker
+            if (!immediate && (nowMs - compassLastTextUpdateTs < 240)) {
+                return;
+            }
+            compassLastTextUpdateTs = nowMs;
+
+            // Track Digital Readout
+            if (hasValidTrk) {
+                const trkInt = Math.round((planeGroundTrack % 360 + 360) % 360);
+                setTextIfChanged(trkValEl, trkInt.toString().padStart(3, '0'));
+            } else {
+                setTextIfChanged(trkValEl, '---');
+            }
+
+            // 4. Wind Summary Text (with cardinal hysteresis & calm stabilization)
             if (windSummaryEl) {
-                const windDirInt = Math.round(((activeWindDir % 360) + 360) % 360);
-                windSummaryEl.innerText = `${windDirInt.toString().padStart(3, '0')}° / ${activeWindSpd.toFixed(1)} m/s (${getCardinal(activeWindDir)})`;
+                const windDirInt = Math.round(((dispWindDir % 360) + 360) % 360);
+                compassLastWindCard = getCompassCardinalHysteresis(dispWindDir, compassLastWindCard);
+                const spdDisp = dispWindSpd < 0.05 ? 0.0 : dispWindSpd;
+                setTextIfChanged(windSummaryEl, `${windDirInt.toString().padStart(3, '0')}° / ${spdDisp.toFixed(1)} m/s (${compassLastWindCard})`);
             }
 
-            // 5. Aerospace Headwind & Crosswind Decomposition
-            const angleDiffRad = ((activeWindDir - planeHeading) * Math.PI) / 180;
-            const headwind = activeWindSpd * Math.cos(angleDiffRad);
-            const crosswind = activeWindSpd * Math.sin(angleDiffRad);
+            // 5. Aerospace Headwind & Crosswind Decomposition (0.15 m/s sign deadband)
+            let hwStr = 'HW 0.0';
+            if (headwind >= 0.15) hwStr = `HW +${headwind.toFixed(1)}`;
+            else if (headwind <= -0.15) hwStr = `TW -${Math.abs(headwind).toFixed(1)}`;
 
-            const hwStr = (headwind >= 0 ? `HW +${headwind.toFixed(1)}` : `TW -${Math.abs(headwind).toFixed(1)}`);
-            let xwStr = `XW 0.0`;
-            if (crosswind > 0.1) xwStr = `XW ${crosswind.toFixed(1)}R`;
-            else if (crosswind < -0.1) xwStr = `XW ${Math.abs(crosswind).toFixed(1)}L`;
+            let xwStr = 'XW 0.0';
+            if (crosswind >= 0.15) xwStr = `XW ${crosswind.toFixed(1)}R`;
+            else if (crosswind <= -0.15) xwStr = `XW ${Math.abs(crosswind).toFixed(1)}L`;
 
-            if (compValEl) {
-                compValEl.innerText = `${hwStr} · ${xwStr}`;
-            }
+            setTextIfChanged(compValEl, `${hwStr} · ${xwStr}`);
 
-            // 6. Drift / Crab Angle
+            // 6. Drift / Crab Angle (0.25 deg deadband prevents 0.0 R/L sign flip)
             if (crabAngleEl) {
-                if (trkInt !== null && planeGroundspeed > 0.8) {
-                    let drift = (planeGroundTrack - planeHeading);
-                    while (drift > 180) drift -= 360;
-                    while (drift < -180) drift += 360;
-                    crabAngleEl.innerText = `${Math.abs(drift).toFixed(1)}° ${drift > 0 ? 'R' : 'L'}`;
-                } else if (planeAirspeed > 2.0 && Math.abs(crosswind) > 0.1) {
-                    const ratio = Math.max(-0.95, Math.min(0.95, crosswind / planeAirspeed));
-                    const crab = (Math.asin(ratio) * 180 / Math.PI).toFixed(1);
-                    crabAngleEl.innerText = `${Math.abs(crab)}° ${crab > 0 ? 'R' : 'L'}`;
+                if (Math.abs(compassSmoothDriftDeg) < 0.25) {
+                    setTextIfChanged(crabAngleEl, '0.0°');
                 } else {
-                    crabAngleEl.innerText = `0.0°`;
+                    setTextIfChanged(crabAngleEl, `${Math.abs(compassSmoothDriftDeg).toFixed(1)}° ${compassSmoothDriftDeg > 0 ? 'R' : 'L'}`);
                 }
             }
         }
@@ -9565,7 +9638,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 document.getElementById('slider-turb-label').innerText = currentWindTurb.toFixed(2);
             }
 
-            updateCompass();
+            updateCompass(true);
         }
 
         // Live Open-Meteo Weather Fetching
@@ -15627,7 +15700,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const hdgValEl = document.getElementById('compass-hdg-val');
             if (hdgValEl) {
                 const hdgInt = Math.round((planeHeading % 360 + 360) % 360);
-                hdgValEl.innerText = hdgInt.toString().padStart(3, '0');
+                setTextIfChanged(hdgValEl, hdgInt.toString().padStart(3, '0'));
             }
 
             // Live Update LXNAV Rotary MFD Cockpit Gauge
@@ -17674,7 +17747,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             // Update Compass Instrument with genuine log wind
             if (typeof updateCompass === 'function') {
-                updateCompass();
+                updateCompass(isJump);
             }
 
             // 4. Update Speed & Alt tapes & text
