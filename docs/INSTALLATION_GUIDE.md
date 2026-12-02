@@ -108,6 +108,8 @@ With `.venv` active, pass telemetry flags to `server/server.py`:
 ```bash
 # Listen on default MAVLink UDP port 14550
 python server/server.py --udp 14550
+python server/server.py --connect udp:14550
+python server/server.py 14550
 
 # Listen on a custom UDP port or specific interface
 python server/server.py --udp 14551
@@ -118,26 +120,33 @@ python server/server.py --udp 127.0.0.1:14550
 
 - **Windows**:
   ```powershell
-  # Direct USB flight controller (115200 baud)
-  python server/server.py --com COM3 --baud 115200
+  # Direct USB flight controller (115200 baud) - equivalent forms
+  python server/server.py --connect com6:115200
+  python server/server.py --com COM6 --baud 115200
+  python server/server.py com6:115200
 
   # Telemetry radio (57600 baud)
+  python server/server.py --connect com4:57600
   python server/server.py --com COM4 --baud 57600
   ```
 - **Linux**:
   ```bash
-  # Direct USB flight controller
+  # Direct USB flight controller (115200 baud)
+  python server/server.py --connect /dev/ttyACM0:115200
   python server/server.py --com /dev/ttyACM0 --baud 115200
 
-  # USB telemetry radio
+  # USB telemetry radio (57600 baud)
+  python server/server.py --connect /dev/ttyUSB0:57600
   python server/server.py --com /dev/ttyUSB0 --baud 57600
   ```
 - **macOS**:
   ```bash
   # Direct USB flight controller (replace with device from: ls /dev/cu.usb*)
+  python server/server.py --connect /dev/cu.usbmodem14101:115200
   python server/server.py --com /dev/cu.usbmodem14101 --baud 115200
 
-  # USB telemetry radio
+  # USB telemetry radio (57600 baud)
+  python server/server.py --connect /dev/cu.usbserial-0001:57600
   python server/server.py --com /dev/cu.usbserial-0001 --baud 57600
   ```
 
