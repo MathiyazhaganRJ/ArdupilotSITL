@@ -599,7 +599,7 @@ class MissionHandler:
                 "nav_roll": getattr(msg, 'nav_roll', 0.0),
                 "nav_pitch": getattr(msg, 'nav_pitch', 0.0),
                 "alt_error": getattr(msg, 'alt_error', 0.0),
-                "aspd_error": getattr(msg, 'aspd_error', 0.0),
+                "aspd_error": round(float(getattr(msg, 'aspd_error', 0.0) or 0.0) * 0.01, 4),
                 "xtrack_error": getattr(msg, 'xtrack_error', 0.0)
             }
 
@@ -772,13 +772,84 @@ def _set_status_kv(status_cache, dirty_cache, key, val):
 def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
     mtype = msg.get_type()
     s = lambda k, v: _set_status_kv(status_cache, dirty_cache, k, v)
-    if mtype == 'ATTITUDE':
-        s('roll', round(math.degrees(getattr(msg, 'roll', 0.0)), 4))
+    if mtype == 'HEARTBEAT':
+        if getattr(msg, 'type', None) == mavutil.mavlink.MAV_TYPE_GCS or getattr(msg, 'autopilot', 0) == mavutil.mavlink.MAV_AUTOPILOT_INVALID:
+            return
+        if hasattr(msg, 'get_srcComponent') and msg.get_srcComponent() not in (mavutil.mavlink.MAV_COMP_ID_AUTOPILOT1, 1):
+            return
+        mode_str = mavutil.mode_string_v10(msg)
+        if not mode_str or mode_str.startswith('Mode('):
+            mode_str = getattr(msg, 'flight_mode', 'MANUAL')
+        s('mode', mode_str)
+        s('armed', bool(getattr(msg, 'base_mode', 0) & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED))
+    elif mtype == 'AUTOPILOT_VERSION':
+        s('capabilities', int(getattr(msg, 'capabilities', 0) or 0))
+    elif mtype == 'GLOBAL_POSITION_INT':
+        lat_deg = round(getattr(msg, 'lat', 0) / 1e7, 7)
+        lng_deg = round(getattr(msg, 'lon', 0) / 1e7, 7)
+        alt_msl = round(getattr(msg, 'alt', 0) / 1000.0, 3)
+        rel_m = round(getattr(msg, 'relative_alt', 0) / 1000.0, 3)
+        s('lat', lat_deg)
+        s('lng', lng_deg)
+        s('altasl', alt_msl)
+        s('alt', rel_m)
+        s('altd100', round(rel_m / 100.0, 5))
+        s('altd1000', round(rel_m / 1000.0, 5))
+        s('groundcourse', round(getattr(msg, 'hdg', 0) / 100.0, 2))
+        vspd = round(-getattr(msg, 'vz', 0) / 100.0, 3)
+        s('verticalspeed', vspd)
+        s('vz', vspd)
+        home_alt_val = status_cache.get('home_alt')
+        if isinstance(home_alt_val, (int, float)):
+            s('altoffsethome', round(alt_msl - home_alt_val, 3))
+        h_lat = status_cache.get('home_lat')
+        h_lng = status_cache.get('home_lng')
+        if isinstance(h_lat, (int, float)) and isinstance(h_lng, (int, float)) and (abs(h_lat) > 0.001 or abs(h_lng) > 0.001):
+            r_lat1 = math.radians(h_lat)
+            r_lat2 = math.radians(lat_deg)
+            d_lat = r_lat2 - r_lat1
+            d_lon = math.radians(lng_deg - h_lng)
+            a_val = math.sin(d_lat / 2) ** 2 + math.cos(r_lat1) * math.cos(r_lat2) * math.sin(d_lon / 2) ** 2
+            s('DistToMAV', round(6371000.0 * 2 * math.atan2(math.sqrt(a_val), math.sqrt(max(0.0, 1.0 - a_val))), 2))
+            y_b = math.sin(d_lon) * math.cos(r_lat2)
+            x_b = math.cos(r_lat1) * math.sin(r_lat2) - math.sin(r_lat1) * math.cos(r_lat2) * math.cos(d_lon)
+            s('AZToMAV', round((math.degrees(math.atan2(y_b, x_b)) + 360.0) % 360.0, 2))
+    elif mtype == 'LOCAL_POSITION_NED':
+        s('pos_n', round(float(getattr(msg, 'x', 0.0)), 3))
+        s('pos_e', round(float(getattr(msg, 'y', 0.0)), 3))
+        s('pos_u', round(-float(getattr(msg, 'z', 0.0)), 3))
+    elif mtype == 'VFR_HUD':
+        s('airspeed', round(float(getattr(msg, 'airspeed', 0.0)), 4))
+        gs = round(float(getattr(msg, 'groundspeed', 0.0)), 4)
+        s('groundspeed', gs)
+        s('heading', getattr(msg, 'heading', None))
+        s('climbrate', round(float(getattr(msg, 'climb', 0.0)), 3))
+        s('throttle', int(getattr(msg, 'throttle', 0) or 0))
+    elif mtype == 'ESTIMATOR_STATUS':
+        flags = int(getattr(msg, 'flags', 0) or 0)
+        s('ekf_pos_abs', bool(flags & 16))
+        s('ekf_glitch', bool(flags & 1024))
+        s('ekf_innov', round(max(float(getattr(msg, 'pos_horiz_ratio', 0.0)), float(getattr(msg, 'vel_ratio', 0.0))), 4))
+        s('ekf_horiz_acc', round(float(getattr(msg, 'pos_horiz_accuracy', 0.0)), 3))
+        s('ekf_vert_acc', round(float(getattr(msg, 'pos_vert_accuracy', 0.0)), 3))
+    elif mtype == 'ATTITUDE':
+        roll_rad = float(getattr(msg, 'roll', 0.0))
+        yawspeed_rad = float(getattr(msg, 'yawspeed', 0.0))
+        yawspeed_deg = round(math.degrees(yawspeed_rad), 4)
+        s('roll', round(math.degrees(roll_rad), 4))
         s('pitch', round(math.degrees(getattr(msg, 'pitch', 0.0)), 4))
         s('yaw', round(math.degrees(getattr(msg, 'yaw', 0.0)) % 360.0, 4))
         s('rollspeed', round(math.degrees(getattr(msg, 'rollspeed', 0.0)), 4))
         s('pitchspeed', round(math.degrees(getattr(msg, 'pitchspeed', 0.0)), 4))
-        s('yawspeed', round(math.degrees(getattr(msg, 'yawspeed', 0.0)), 4))
+        s('yawspeed', yawspeed_deg)
+        s('turnrate', round(yawspeed_deg, 3))
+        gs = float(status_cache.get('groundspeed', 0.0) or 0.0)
+        if gs > 1.0 and abs(yawspeed_rad) > 0.005:
+            s('turnradius', round(gs / abs(yawspeed_rad), 1))
+        elif gs > 1.0 and abs(roll_rad) > 0.035:
+            s('turnradius', round((gs * gs) / (9.80665 * abs(math.tan(roll_rad))), 1))
+        else:
+            s('turnradius', 0.0)
     elif mtype == 'RAW_IMU':
         x, y, z = getattr(msg, 'xacc', 0), getattr(msg, 'yacc', 0), getattr(msg, 'zacc', 0)
         s('ax', x); s('ay', y); s('az', z)
@@ -986,13 +1057,19 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         if k:
             s(k, round(float(getattr(msg, 'value', 0.0)), 5))
     elif mtype == 'NAV_CONTROLLER_OUTPUT':
+        nav_brng = int(getattr(msg, 'nav_bearing', 0) or 0)
+        tgt_brng = int(getattr(msg, 'target_bearing', 0) or 0)
         s('wp_dist', int(getattr(msg, 'wp_dist', 0) or 0))
-        s('nav_bearing', int(getattr(msg, 'nav_bearing', 0) or 0))
+        s('nav_bearing', nav_brng)
+        s('target_bearing', tgt_brng)
         s('nav_roll', round(float(getattr(msg, 'nav_roll', 0.0)), 3))
         s('nav_pitch', round(float(getattr(msg, 'nav_pitch', 0.0)), 3))
         s('alt_error', round(float(getattr(msg, 'alt_error', 0.0)), 3))
-        s('aspd_error', round(float(getattr(msg, 'aspd_error', 0.0)), 3))
+        s('aspd_error', round(float(getattr(msg, 'aspd_error', 0.0)) * 0.01, 5))
         s('xtrack_error', round(float(getattr(msg, 'xtrack_error', 0.0)), 3))
+        hdg = status_cache.get('heading')
+        if isinstance(hdg, (int, float)):
+            s('ber_error', round(((nav_brng - hdg + 540.0) % 360.0) - 180.0, 2))
     elif mtype == 'SIMSTATE':
         s('sim_lat', round(getattr(msg, 'lat', 0) / 1e7, 6))
         s('sim_lng', round(getattr(msg, 'lng', 0) / 1e7, 6))

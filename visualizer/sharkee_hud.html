@@ -608,15 +608,53 @@ body:not(.dark-mode) .msg-toast-ticker {
         /* Live Status Values Chips & Collapsible Search Catalog */
         .status-count-pill {
             font-size: 9px;
-            font-weight: 700;
+            font-weight: 800;
             font-family: var(--font-mono);
             font-variant-numeric: tabular-nums;
-            padding: 1px 6px;
+            padding: 2px 7px;
             border-radius: 9999px;
-            background: rgba(34, 197, 94, 0.14);
-            color: var(--accent);
-            border: 1px solid rgba(34, 197, 94, 0.32);
+            background: rgba(34, 197, 94, 0.22);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.55);
             white-space: nowrap;
+        }
+
+        body:not(.dark-mode) .status-count-pill {
+            background: #16a34a;
+            color: #ffffff;
+            border-color: #15803d;
+        }
+
+        #btn-browse-all-status {
+            background: rgba(249, 115, 22, 0.2);
+            border-color: rgba(251, 146, 60, 0.55);
+            color: #fb923c;
+            font-weight: 800;
+        }
+
+        #btn-browse-all-status:hover {
+            background: rgba(249, 115, 22, 0.32);
+            color: #fdba74;
+        }
+
+        body:not(.dark-mode) #btn-browse-all-status {
+            background: #ea580c;
+            border-color: #c2410c;
+            color: #ffffff;
+        }
+
+        body:not(.dark-mode) #btn-browse-all-status:hover {
+            background: #c2410c;
+            color: #ffffff;
+        }
+
+        #btn-browse-all-status.active,
+        body:not(.dark-mode) #btn-browse-all-status.active,
+        #btn-status-live-only.active,
+        body:not(.dark-mode) #btn-status-live-only.active {
+            background: #16a34a;
+            border-color: #22c55e;
+            color: #ffffff;
         }
 
         .status-catalog-box {
@@ -6996,6 +7034,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             'ahrs_accel_weight', 'ahrs_error_rp', 'ahrs_error_yaw',
             'ahrs_omegaIx', 'ahrs_omegaIy', 'ahrs_omegaIz', 'ahrs_renorm_val',
             'ahrs3_alt', 'ahrs3_lat', 'ahrs3_lng', 'ahrs3_pitch', 'ahrs3_roll', 'ahrs3_yaw',
+            'ber_error',
             'ch1in', 'ch2in', 'ch3in', 'ch4in', 'ch5in', 'ch6in', 'ch7in', 'ch8in',
             'ch9in', 'ch10in', 'ch11in', 'ch12in', 'ch13in', 'ch14in', 'ch15in', 'ch16in',
             'ch1out', 'ch2out', 'ch3out', 'ch4out', 'ch5out', 'ch6out', 'ch7out', 'ch8out',
@@ -7009,7 +7048,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             'fence_breach_count', 'fence_breach_status', 'fence_breach_type',
             'gps_alt', 'gps_alt2', 'gps_cog', 'gps_vel',
             'gpshdop', 'gpshdop2', 'gpsstatus', 'gpsstatus2', 'gpsvdop',
-            'groundspeed', 'gx', 'gy', 'gz', 'gx2', 'gy2', 'gz2', 'gx3', 'gy3', 'gz3',
+            'groundcourse', 'groundspeed', 'gx', 'gy', 'gz', 'gx2', 'gy2', 'gz2', 'gx3', 'gy3', 'gz3',
             'h_acc', 'heading', 'home_alt', 'home_lat', 'home_lng', 'hw_i2cerr', 'hw_vcc',
             'imu_temp', 'lat', 'lat2', 'lng', 'lng2',
             'meminfo_brkval', 'meminfo_freemem', 'mode',
@@ -7020,11 +7059,12 @@ body:not(.dark-mode) .msg-toast-ticker {
             'radio_remrssi', 'radio_rssi', 'radio_rxerrors', 'radio_txbuf',
             'rangefinder_volt', 'rc_rssi', 'rngfnd_dist', 'roll', 'rollspeed',
             'rpm1', 'rpm2', 'satcount', 'satcount2', 'servo_voltage',
-            'sim_lat', 'sim_lng', 'sonar_range', 'SSA',
+            'sim_lat', 'sim_lng', 'sonar_range', 'SSA', 'target_bearing',
             'temperature', 'temperature2', 'ter_alt', 'ter_curalt', 'ter_loaded', 'ter_pending', 'ter_spacing',
-            'throttle', 'time_boot_ms', 'time_unix_usec', 'v_acc',
+            'throttle', 'time_boot_ms', 'time_unix_usec', 'turnradius', 'turnrate', 'v_acc', 'verticalspeed',
             'vibe_x', 'vibe_y', 'vibe_z', 'clip0', 'clip1', 'clip2',
-            'wind_dir', 'wind_vel', 'wind_z', 'wp_dist', 'wpno', 'xtrack_error', 'yaw', 'yawspeed'
+            'wind_dir', 'wind_vel', 'wind_z', 'wp_dist', 'wpno', 'xtrack_error', 'yaw', 'yawspeed',
+            'capabilities'
         ];
 
         const liveStatusValues = Object.create(null);
@@ -7048,7 +7088,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         let pinnedStatusKeys = loadPinnedStatusKeys();
         let isBrowseAllStatus = false;
-        let isStatusLiveOnly = false;
+        let isStatusLiveOnly = true;
         let statusSearchQuery = '';
         let statusCatalogKeysDirty = true;
         let statusRenderScheduled = false;
@@ -7085,6 +7125,11 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
 
         function refreshVisibleStatusValuesOnly() {
+            const knownBadge = document.getElementById('status-known-count');
+            if (knownBadge) {
+                const liveCount = countLiveStatusKeys(Object.keys(liveStatusValues));
+                knownBadge.textContent = `${pinnedStatusKeys.length} / ${liveCount} LIVE`;
+            }
             statusChipValueNodes.forEach((node, key) => {
                 const txt = formatStatusValue(liveStatusValues[key]);
                 if (node.textContent !== txt) node.textContent = txt;
@@ -7153,7 +7198,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     let matched = statusSearchQuery
                         ? allKeys.filter(k => k.toLowerCase().includes(statusSearchQuery))
                         : allKeys;
-                    if (isStatusLiveOnly) {
+                    if (isStatusLiveOnly && !statusSearchQuery) {
                         matched = matched.filter(k => liveStatusValues[k] !== undefined && liveStatusValues[k] !== null);
                     }
                     catBox.style.display = 'flex';
@@ -7534,6 +7579,7 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
         const btnStatusLiveOnly = document.getElementById('btn-status-live-only');
         if (btnStatusLiveOnly) {
+            btnStatusLiveOnly.classList.toggle('active', isStatusLiveOnly);
             btnStatusLiveOnly.onclick = () => {
                 isStatusLiveOnly = !isStatusLiveOnly;
                 btnStatusLiveOnly.classList.toggle('active', isStatusLiveOnly);
