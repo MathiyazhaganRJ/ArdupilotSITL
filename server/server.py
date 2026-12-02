@@ -769,6 +769,66 @@ def _set_status_kv(status_cache, dirty_cache, key, val):
         status_cache[key] = val
         dirty_cache[key] = val
 
+def _init_mp_status_defaults(status_cache, dirty_cache):
+    if '_mp_defaults_seeded' in status_cache:
+        return
+    status_cache['_mp_defaults_seeded'] = True
+    def_zero = [
+        'battery_remaining', 'battery_remainmin', 'battery_temp',
+        'battery_mahperkm', 'battery_kmleft', 'watts', 'brklevel',
+        'campointa', 'campointb', 'campointc', 'airspeed1_temp', 'airspeed2_temp',
+        'altasl2', 'gpsstatus2', 'satcount2', 'gpshdop2', 'timeInAir', 'distTraveled'
+    ]
+    for i in range(1, 15):
+        def_zero.append(f'battery_cell{i}')
+    for i in range(2, 10):
+        def_zero.extend([
+            f'battery_voltage{i}', f'battery_current{i}', f'battery_usedmah{i}',
+            f'battery_remaining{i}', f'battery_remainmin{i}', f'battery_temp{i}'
+        ])
+    for i in range(1, 19):
+        def_zero.append(f'ch{i}in')
+    for i in range(1, 33):
+        def_zero.append(f'ch{i}out')
+    for i in range(1, 17):
+        def_zero.append(f'ch{i}percent')
+    for k in def_zero:
+        if k not in status_cache:
+            status_cache[k] = 0
+            dirty_cache[k] = 0
+
+def _calc_servo_percent(ch, pwm):
+    if not pwm or pwm <= 0:
+        return 0.0
+    func = int(cached_vehicle_params.get(f'SERVO{ch}_FUNCTION', 0) or 0)
+    is_unipolar = func in (70, 73, 74, 75, 76) or (func == 0 and ch == 3)
+    min_v = float(cached_vehicle_params.get(f'SERVO{ch}_MIN', 1000 if is_unipolar else 1100) or (1000 if is_unipolar else 1100))
+    max_v = float(cached_vehicle_params.get(f'SERVO{ch}_MAX', 2000 if is_unipolar else 1900) or (2000 if is_unipolar else 1900))
+    trim_v = float(cached_vehicle_params.get(f'SERVO{ch}_TRIM', 1000 if is_unipolar else 1500) or (1000 if is_unipolar else 1500))
+    if is_unipolar:
+        pct = ((pwm - min_v) / max(max_v - min_v, 1.0)) * 100.0
+    else:
+        span = (max_v - trim_v) if pwm >= trim_v else (trim_v - min_v)
+        pct = ((pwm - trim_v) / max(span, 1.0)) * 100.0
+    return round(max(-100.0, min(100.0, pct)), 1)
+
+def _update_derived_battery_metrics(status_cache, dirty_cache):
+    s = lambda k, v: _set_status_kv(status_cache, dirty_cache, k, v)
+    gs_kmh = float(status_cache.get('groundspeed', 0.0) or 0.0) * 3.6
+    batt_curr = float(status_cache.get('battery_current', 0.0) or 0.0)
+    batt_v = float(status_cache.get('battery_voltage', 0.0) or 0.0)
+    if batt_v > 0:
+        s('watts', round(batt_v * batt_curr, 2))
+    if gs_kmh > 1.8:
+        mah_km = round((batt_curr * 1000.0) / gs_kmh, 3)
+        s('battery_mahperkm', mah_km)
+        cap_mah = float(cached_vehicle_params.get('BATT_CAPACITY', 0.0) or 0.0)
+        used = float(status_cache.get('battery_usedmah', 0.0) or 0.0)
+        if cap_mah > 0 and mah_km > 0:
+            s('battery_kmleft', round(max(0.0, cap_mah - used) / mah_km, 2))
+    else:
+        s('battery_mahperkm', 0.0)
+
 def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
     mtype = msg.get_type()
     s = lambda k, v: _set_status_kv(status_cache, dirty_cache, k, v)
@@ -777,11 +837,20 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
             return
         if hasattr(msg, 'get_srcComponent') and msg.get_srcComponent() not in (mavutil.mavlink.MAV_COMP_ID_AUTOPILOT1, 1):
             return
+        _init_mp_status_defaults(status_cache, dirty_cache)
         mode_str = mavutil.mode_string_v10(msg)
         if not mode_str or mode_str.startswith('Mode('):
             mode_str = getattr(msg, 'flight_mode', 'MANUAL')
+        is_armed = bool(getattr(msg, 'base_mode', 0) & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED)
         s('mode', mode_str)
-        s('armed', bool(getattr(msg, 'base_mode', 0) & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED))
+        s('armed', is_armed)
+        now_t = time.time()
+        last_air_t = status_cache.get('_last_air_ts', now_t)
+        status_cache['_last_air_ts'] = now_t
+        in_air = is_armed and (float(status_cache.get('groundspeed', 0.0) or 0.0) > 3.0 or float(status_cache.get('airspeed', 0.0) or 0.0) > 5.0 or float(status_cache.get('alt', 0.0) or 0.0) > 3.0)
+        if in_air:
+            dt = max(0.0, min(5.0, now_t - last_air_t))
+            s('timeInAir', round(float(status_cache.get('timeInAir', 0.0) or 0.0) + dt, 1))
     elif mtype == 'AUTOPILOT_VERSION':
         s('capabilities', int(getattr(msg, 'capabilities', 0) or 0))
     elif mtype == 'GLOBAL_POSITION_INT':
@@ -792,6 +861,18 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         s('lat', lat_deg)
         s('lng', lng_deg)
         s('altasl', alt_msl)
+        prev_lat = status_cache.get('_prev_dist_lat')
+        prev_lng = status_cache.get('_prev_dist_lng')
+        if isinstance(prev_lat, (int, float)) and isinstance(prev_lng, (int, float)) and (abs(lat_deg) > 0.001 or abs(lng_deg) > 0.001):
+            r1, r2 = math.radians(prev_lat), math.radians(lat_deg)
+            dl, dn = r2 - r1, math.radians(lng_deg - prev_lng)
+            sa = math.sin(dl / 2) ** 2 + math.cos(r1) * math.cos(r2) * math.sin(dn / 2) ** 2
+            step_m = 6371000.0 * 2 * math.atan2(math.sqrt(sa), math.sqrt(max(0.0, 1.0 - sa)))
+            if 0.2 < step_m < 500.0 and float(status_cache.get('groundspeed', 0.0) or 0.0) > 0.5:
+                s('distTraveled', round(float(status_cache.get('distTraveled', 0.0) or 0.0) + step_m, 1))
+        if abs(lat_deg) > 0.001 or abs(lng_deg) > 0.001:
+            status_cache['_prev_dist_lat'] = lat_deg
+            status_cache['_prev_dist_lng'] = lng_deg
         s('alt', rel_m)
         s('altd100', round(rel_m / 100.0, 5))
         s('altd1000', round(rel_m / 1000.0, 5))
@@ -825,6 +906,7 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         s('heading', getattr(msg, 'heading', None))
         s('climbrate', round(float(getattr(msg, 'climb', 0.0)), 3))
         s('throttle', int(getattr(msg, 'throttle', 0) or 0))
+        _update_derived_battery_metrics(status_cache, dirty_cache)
     elif mtype == 'ESTIMATOR_STATUS':
         flags = int(getattr(msg, 'flags', 0) or 0)
         s('ekf_pos_abs', bool(flags & 16))
@@ -904,7 +986,7 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
     elif mtype == 'RC_CHANNELS':
         s('chancount', int(getattr(msg, 'chancount', 0) or 0))
         s('rc_rssi', int(getattr(msg, 'rssi', 0) or 0))
-        for i in range(1, 17):
+        for i in range(1, 19):
             s(f'ch{i}in', int(getattr(msg, f'chan{i}_raw', 0) or 0))
     elif mtype == 'RC_CHANNELS_RAW':
         s('rc_rssi', int(getattr(msg, 'rssi', 0) or 0))
@@ -916,11 +998,10 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
             for i in range(1, 17):
                 pwm = int(getattr(msg, f'servo{i}_raw', 0) or 0)
                 s(f'ch{i}out', pwm)
-                if i <= 8:
-                    s(f'ch{i}percent', round(max(0.0, min(100.0, (pwm - 1000) / 10.0)), 1) if pwm >= 800 else 0.0)
+                s(f'ch{i}percent', _calc_servo_percent(i, pwm))
         elif port == 1:
-            for i in range(1, 9):
-                s(f'ch{i + 8}out', int(getattr(msg, f'servo{i}_raw', 0) or 0))
+            for i in range(1, 17):
+                s(f'ch{i + 16}out', int(getattr(msg, f'servo{i}_raw', 0) or 0))
     elif mtype == 'SYS_STATUS':
         s('cpu_load', round(getattr(msg, 'load', 0) / 10.0, 1))
         s('drop_rate_comm', round(getattr(msg, 'drop_rate_comm', 0) / 100.0, 2))
@@ -934,9 +1015,10 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         br = getattr(msg, 'battery_remaining', -1)
         if br >= 0:
             s('battery_remaining', int(br))
+        _update_derived_battery_metrics(status_cache, dirty_cache)
     elif mtype == 'POWER_STATUS':
-        s('boardvoltage', round(getattr(msg, 'Vcc', 0) / 1000.0, 3))
-        s('servo_voltage', round(getattr(msg, 'Vservo', 0) / 1000.0, 3))
+        s('boardvoltage', int(getattr(msg, 'Vcc', 0) or 0))
+        s('servo_voltage', int(getattr(msg, 'Vservo', 0) or 0))
         s('power_flags', int(getattr(msg, 'flags', 0) or 0))
     elif mtype == 'HWSTATUS':
         s('hw_vcc', round(getattr(msg, 'Vcc', 0) / 1000.0, 3))
@@ -989,7 +1071,9 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
             s('gpshdop2', round(eph2 / 100.0, 2))
         s('lat2', round(getattr(msg, 'lat', 0) / 1e7, 6))
         s('lng2', round(getattr(msg, 'lon', 0) / 1e7, 6))
-        s('gps_alt2', round(getattr(msg, 'alt', 0) / 1000.0, 2))
+        alt2_m = round(getattr(msg, 'alt', 0) / 1000.0, 2)
+        s('gps_alt2', alt2_m)
+        s('altasl2', alt2_m)
     elif mtype == 'BATTERY_STATUS':
         bid = int(getattr(msg, 'id', 0) or 0)
         suffix = '' if bid == 0 else str(bid + 1)
@@ -1014,6 +1098,7 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         tr = getattr(msg, 'time_remaining', 0)
         if tr > 0:
             s(f'battery_remainmin{suffix}', round(tr / 60.0, 1))
+        _update_derived_battery_metrics(status_cache, dirty_cache)
     elif mtype == 'BATTERY2':
         s('battery_voltage2', round(getattr(msg, 'voltage', 0) / 1000.0, 3))
         cb2 = getattr(msg, 'current_battery', -1)
@@ -1763,12 +1848,13 @@ async def ws_handler(websocket, path=None):
                     }))
                 except Exception as e:
                     print(f"[Mission] Error sending cached waypoints: {e}")
-        # Deliver cached live status snapshot immediately
+        # Deliver cached live status snapshot immediately (skip internal _ keys)
         if cached_status_values:
             try:
+                public_status = {k: v for k, v in cached_status_values.items() if not k.startswith('_')}
                 await websocket.send(json.dumps(sanitize_json({
                     "type": "STATUS_SNAPSHOT",
-                    "status": cached_status_values
+                    "status": public_status
                 })))
             except Exception as e:
                 print(f"[Server] Error sending cached status snapshot: {e}")

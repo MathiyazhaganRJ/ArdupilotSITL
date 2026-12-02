@@ -613,9 +613,9 @@ body:not(.dark-mode) .msg-toast-ticker {
             font-variant-numeric: tabular-nums;
             padding: 2px 7px;
             border-radius: 9999px;
-            background: rgba(34, 197, 94, 0.22);
-            color: #4ade80;
-            border: 1px solid rgba(74, 222, 128, 0.55);
+            background: #16a34a;
+            color: #ffffff;
+            border: 1px solid #22c55e;
             white-space: nowrap;
         }
 
@@ -625,26 +625,18 @@ body:not(.dark-mode) .msg-toast-ticker {
             border-color: #15803d;
         }
 
-        #btn-browse-all-status {
-            background: rgba(249, 115, 22, 0.2);
-            border-color: rgba(251, 146, 60, 0.55);
-            color: #fb923c;
+        #btn-browse-all-status,
+        body:not(.dark-mode) #btn-browse-all-status {
+            background: #16a34a;
+            border-color: #22c55e;
+            color: #ffffff;
             font-weight: 800;
         }
 
-        #btn-browse-all-status:hover {
-            background: rgba(249, 115, 22, 0.32);
-            color: #fdba74;
-        }
-
-        body:not(.dark-mode) #btn-browse-all-status {
-            background: #ea580c;
-            border-color: #c2410c;
-            color: #ffffff;
-        }
-
+        #btn-browse-all-status:hover,
         body:not(.dark-mode) #btn-browse-all-status:hover {
-            background: #c2410c;
+            background: #15803d;
+            border-color: #22c55e;
             color: #ffffff;
         }
 
@@ -652,8 +644,8 @@ body:not(.dark-mode) .msg-toast-ticker {
         body:not(.dark-mode) #btn-browse-all-status.active,
         #btn-status-live-only.active,
         body:not(.dark-mode) #btn-status-live-only.active {
-            background: #16a34a;
-            border-color: #22c55e;
+            background: #15803d;
+            border-color: #4ade80;
             color: #ffffff;
         }
 
@@ -7020,28 +7012,41 @@ body:not(.dark-mode) .msg-toast-ticker {
         const CANONICAL_STATUS_KEYS = [
             'accelsq', 'accelsq2', 'accelsq3',
             'ahrs2_alt', 'ahrs2_lat', 'ahrs2_lng', 'ahrs2_pitch', 'ahrs2_roll', 'ahrs2_yaw',
-            'airspeed', 'alt', 'alt_error', 'altasl', 'altd100', 'altd1000', 'altoffsethome',
+            'airspeed', 'airspeed1_temp', 'airspeed2_temp', 'alt', 'alt_error', 'altasl', 'altasl2', 'altd100', 'altd1000', 'altoffsethome',
             'AOA', 'armed', 'aspd_error', 'asratio',
             'ax', 'ay', 'az', 'ax2', 'ay2', 'az2', 'ax3', 'ay3', 'az3', 'AZToMAV',
             'battery_cell1', 'battery_cell2', 'battery_cell3', 'battery_cell4',
             'battery_cell5', 'battery_cell6', 'battery_cell7', 'battery_cell8',
             'battery_cell9', 'battery_cell10', 'battery_cell11', 'battery_cell12',
             'battery_cell13', 'battery_cell14',
-            'battery_current', 'battery_current2', 'battery_kmleft', 'battery_mahperkm',
-            'battery_remaining', 'battery_remaining2', 'battery_remainmin',
-            'battery_temp', 'battery_temp2', 'battery_usedmah', 'battery_usedmah2',
-            'battery_voltage', 'battery_voltage2', 'boardvoltage',
+            'battery_current', 'battery_current2', 'battery_current3', 'battery_current4',
+            'battery_kmleft', 'battery_mahperkm',
+            'battery_remaining', 'battery_remaining2', 'battery_remaining3', 'battery_remaining4',
+            'battery_remaining5', 'battery_remaining6', 'battery_remaining7', 'battery_remaining8', 'battery_remaining9',
+            'battery_remainmin', 'battery_remainmin2', 'battery_remainmin3', 'battery_remainmin4',
+            'battery_remainmin5', 'battery_remainmin6', 'battery_remainmin7', 'battery_remainmin8', 'battery_remainmin9',
+            'battery_temp', 'battery_temp2', 'battery_temp3', 'battery_temp4',
+            'battery_temp5', 'battery_temp6', 'battery_temp7', 'battery_temp8', 'battery_temp9',
+            'battery_usedmah', 'battery_usedmah2', 'battery_usedmah3', 'battery_usedmah4',
+            'battery_usedmah5', 'battery_usedmah6', 'battery_usedmah7', 'battery_usedmah8', 'battery_usedmah9',
+            'battery_voltage', 'battery_voltage2', 'battery_voltage3', 'battery_voltage4',
+            'battery_voltage5', 'battery_voltage6', 'battery_voltage7', 'battery_voltage8', 'battery_voltage9',
+            'boardvoltage', 'brklevel', 'campointa', 'campointb', 'campointc',
             'ahrs_accel_weight', 'ahrs_error_rp', 'ahrs_error_yaw',
             'ahrs_omegaIx', 'ahrs_omegaIy', 'ahrs_omegaIz', 'ahrs_renorm_val',
             'ahrs3_alt', 'ahrs3_lat', 'ahrs3_lng', 'ahrs3_pitch', 'ahrs3_roll', 'ahrs3_yaw',
             'ber_error',
             'ch1in', 'ch2in', 'ch3in', 'ch4in', 'ch5in', 'ch6in', 'ch7in', 'ch8in',
-            'ch9in', 'ch10in', 'ch11in', 'ch12in', 'ch13in', 'ch14in', 'ch15in', 'ch16in',
+            'ch9in', 'ch10in', 'ch11in', 'ch12in', 'ch13in', 'ch14in', 'ch15in', 'ch16in', 'ch17in', 'ch18in',
             'ch1out', 'ch2out', 'ch3out', 'ch4out', 'ch5out', 'ch6out', 'ch7out', 'ch8out',
             'ch9out', 'ch10out', 'ch11out', 'ch12out', 'ch13out', 'ch14out', 'ch15out', 'ch16out',
+            'ch17out', 'ch18out', 'ch19out', 'ch20out', 'ch21out', 'ch22out', 'ch23out', 'ch24out',
+            'ch25out', 'ch26out', 'ch27out', 'ch28out', 'ch29out', 'ch30out', 'ch31out', 'ch32out',
             'ch1percent', 'ch2percent', 'ch3percent', 'ch4percent',
             'ch5percent', 'ch6percent', 'ch7percent', 'ch8percent',
-            'chancount', 'climbrate', 'cpu_load', 'DistToMAV', 'drop_rate_comm',
+            'ch9percent', 'ch10percent', 'ch11percent', 'ch12percent',
+            'ch13percent', 'ch14percent', 'ch15percent', 'ch16percent',
+            'chancount', 'climbrate', 'cpu_load', 'distTraveled', 'DistToMAV', 'drop_rate_comm',
             'ekf_aspd_var', 'ekf_comp_var', 'ekf_flags',
             'ekf_glitch', 'ekf_horiz_acc', 'ekf_innov', 'ekf_pos_abs',
             'ekf_pos_h_var', 'ekf_pos_v_var', 'ekf_vel_var', 'ekf_vert_acc', 'errors_comm',
@@ -7063,7 +7068,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             'temperature', 'temperature2', 'ter_alt', 'ter_curalt', 'ter_loaded', 'ter_pending', 'ter_spacing',
             'throttle', 'time_boot_ms', 'time_unix_usec', 'turnradius', 'turnrate', 'v_acc', 'verticalspeed',
             'vibe_x', 'vibe_y', 'vibe_z', 'clip0', 'clip1', 'clip2',
-            'wind_dir', 'wind_vel', 'wind_z', 'wp_dist', 'wpno', 'xtrack_error', 'yaw', 'yawspeed',
+            'wind_dir', 'wind_vel', 'wind_z', 'watts', 'timeInAir', 'wp_dist', 'wpno', 'xtrack_error', 'yaw', 'yawspeed',
             'capabilities'
         ];
 
@@ -7475,13 +7480,11 @@ body:not(.dark-mode) .msg-toast-ticker {
                             p[`battery_cell${i + 1}`] = data.cell_voltages[i];
                         }
                     }
-                    if (typeof currentFlightDistKm === 'number' && currentFlightDistKm > 0.05 && typeof data.current_consumed === 'number') {
-                        p.battery_mahperkm = data.current_consumed / currentFlightDistKm;
+                    if (typeof planeGroundspeed === 'number' && planeGroundspeed > 0.5 && typeof data.current_battery === 'number' && data.current_battery >= 0) {
+                        p.battery_mahperkm = Math.round(((data.current_battery * 1000.0) / (planeGroundspeed * 3.6)) * 1000) / 1000;
                     }
                     break;
                 case 'POWER_STATUS':
-                    if (data.boardvoltage !== undefined) p.boardvoltage = data.boardvoltage;
-                    if (data.servo_voltage !== undefined) p.servo_voltage = data.servo_voltage;
                     break;
                 case 'VIBRATION':
                     if (data.vibe_x !== undefined) p.vibe_x = data.vibe_x;
