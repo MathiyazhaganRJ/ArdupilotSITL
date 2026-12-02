@@ -773,29 +773,61 @@ def _init_mp_status_defaults(status_cache, dirty_cache):
     if '_mp_defaults_seeded' in status_cache:
         return
     status_cache['_mp_defaults_seeded'] = True
-    def_zero = [
-        'battery_remaining', 'battery_remainmin', 'battery_temp',
-        'battery_mahperkm', 'battery_kmleft', 'watts', 'brklevel',
-        'campointa', 'campointb', 'campointc', 'airspeed1_temp', 'airspeed2_temp',
-        'altasl2', 'gpsstatus2', 'satcount2', 'gpshdop2', 'timeInAir', 'distTraveled'
-    ]
+    def_vals = {
+        'QNH': 1013.25, 'turng': 1.0, 'turnrate': 0.0, 'radius': 0.0, 'turnradius': 0.0,
+        'txbuffer': 0, 'uid': 0, 'uid2': '0', 'capabilities': 0,
+        'battery_remaining': 0, 'battery_remainmin': 0, 'battery_temp': 0,
+        'battery_mahperkm': 0, 'battery_kmleft': 0, 'watts': 0, 'current': 0,
+        'brklevel': 0, 'campointa': 0, 'campointb': 0, 'campointc': 0,
+        'airspeed1_temp': 0, 'airspeed2_temp': 0, 'crit_AOA': 0,
+        'altasl2': 0, 'gpsstatus2': 0, 'satcount2': 0, 'gpshdop2': 0,
+        'gpsh_acc2': 0, 'gpsv_acc2': 0, 'gpsyaw': 0, 'gpsyaw2': 0,
+        'timeInAir': 0, 'timeInAirMinSec': '0.00', 'distTraveled': 0,
+        'DistToHome': 0, 'HomeAlt': 0, 'ELToMAV': 0, 'tot': 0, 'toh': 0,
+        'glide_ratio': 0, 'targetairspeed': 0, 'targetalt': 0, 'targetaltd100': 0,
+        'posn': 0, 'pose': 0, 'posd': 0, 'vx': 0, 'vy': 0, 'vz': 0,
+        'load': 0, 'freemem': 0, 'i2cerrors': 0, 'hwvoltage': 0, 'servovoltage': 0,
+        'vibex': 0, 'vibey': 0, 'vibez': 0, 'vibeclip0': 0, 'vibeclip1': 0, 'vibeclip2': 0,
+        'ekfstatus': 0, 'ekfflags': 0, 'ekfvelv': 0, 'ekfcompv': 0,
+        'ekfposhor': 0, 'ekfposvert': 0, 'ekfteralt': 0, 'ekfposhoracc': 0, 'ekfposvertacc': 0,
+        'sonarrange': 0, 'sonarvoltage': 0, 'rxrssi': 0,
+        'rssi': 0, 'remrssi': 0, 'noise': 0, 'remnoise': 0, 'rxerrors': 0, 'fixedp': 0,
+        'fenceb_status': 0, 'fenceb_count': 0, 'fenceb_type': 0,
+        'differential_pressure': 0, 'press_temp': 0, 'press_temp2': 0,
+        'imu1_temp': 0, 'imu2_temp': 0, 'imu3_temp': 0,
+        'gyrosq': 0, 'gyrosq2': 0, 'gyrosq3': 0, 'magfield': 0, 'magfield2': 0, 'magfield3': 0,
+        'xpdr_es1090_tx_enabled': False, 'xpdr_mode_S_enabled': False,
+        'xpdr_mode_C_enabled': False, 'xpdr_mode_A_enabled': False,
+        'xpdr_ident_active': False, 'xpdr_x_bit_status': False,
+        'xpdr_interrogated_since_last': False, 'xpdr_airborne_status': False,
+        'xpdr_mode_A_squawk_code': 0, 'xpdr_nic': 0, 'xpdr_nacp': 0,
+        'xpdr_board_temperature': 0, 'xpdr_maint_req': False,
+        'xpdr_adsb_tx_sys_fail': False, 'xpdr_gps_unavail': False,
+        'xpdr_gps_no_fix': False, 'xpdr_status_unavail': True,
+        'xpdr_status_pending': False, 'xpdr_flight_id': ''
+    }
     for i in range(1, 15):
-        def_zero.append(f'battery_cell{i}')
+        def_vals[f'battery_cell{i}'] = 0
     for i in range(2, 10):
-        def_zero.extend([
-            f'battery_voltage{i}', f'battery_current{i}', f'battery_usedmah{i}',
-            f'battery_remaining{i}', f'battery_remainmin{i}', f'battery_temp{i}'
-        ])
+        def_vals[f'battery_voltage{i}'] = 0
+        def_vals[f'battery_current{i}'] = 0
+        def_vals[f'current{i}'] = 0
+        def_vals[f'battery_usedmah{i}'] = 0
+        def_vals[f'battery_remaining{i}'] = 0
+        def_vals[f'battery_remainmin{i}'] = 0
+        def_vals[f'battery_temp{i}'] = 0
+    for i in range(1, 11):
+        def_vals[f'rangefinder{i}'] = 0
     for i in range(1, 19):
-        def_zero.append(f'ch{i}in')
+        def_vals[f'ch{i}in'] = 0
     for i in range(1, 33):
-        def_zero.append(f'ch{i}out')
+        def_vals[f'ch{i}out'] = 0
     for i in range(1, 17):
-        def_zero.append(f'ch{i}percent')
-    for k in def_zero:
+        def_vals[f'ch{i}percent'] = 0
+    for k, dv in def_vals.items():
         if k not in status_cache:
-            status_cache[k] = 0
-            dirty_cache[k] = 0
+            status_cache[k] = dv
+            dirty_cache[k] = dv
 
 def _calc_servo_percent(ch, pwm):
     if not pwm or pwm <= 0:
@@ -850,9 +882,20 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         in_air = is_armed and (float(status_cache.get('groundspeed', 0.0) or 0.0) > 3.0 or float(status_cache.get('airspeed', 0.0) or 0.0) > 5.0 or float(status_cache.get('alt', 0.0) or 0.0) > 3.0)
         if in_air:
             dt = max(0.0, min(5.0, now_t - last_air_t))
-            s('timeInAir', round(float(status_cache.get('timeInAir', 0.0) or 0.0) + dt, 1))
+            tia = round(float(status_cache.get('timeInAir', 0.0) or 0.0) + dt, 1)
+            s('timeInAir', tia)
+            mins = int(tia // 60)
+            secs = int(tia % 60)
+            s('timeInAirMinSec', f'{mins}.{secs:02d}')
     elif mtype == 'AUTOPILOT_VERSION':
         s('capabilities', int(getattr(msg, 'capabilities', 0) or 0))
+        s('uid', int(getattr(msg, 'uid', 0) or 0))
+        raw_u2 = getattr(msg, 'uid2', None)
+        if raw_u2:
+            try:
+                s('uid2', ''.join(f'{int(b) & 0xFF:02X}' for b in raw_u2))
+            except Exception:
+                s('uid2', str(raw_u2))
     elif mtype == 'GLOBAL_POSITION_INT':
         lat_deg = round(getattr(msg, 'lat', 0) / 1e7, 7)
         lng_deg = round(getattr(msg, 'lon', 0) / 1e7, 7)
@@ -877,11 +920,18 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         s('altd100', round(rel_m / 100.0, 5))
         s('altd1000', round(rel_m / 1000.0, 5))
         s('groundcourse', round(getattr(msg, 'hdg', 0) / 100.0, 2))
+        vx_ms = round(getattr(msg, 'vx', 0) / 100.0, 3)
+        vy_ms = round(getattr(msg, 'vy', 0) / 100.0, 3)
         vspd = round(-getattr(msg, 'vz', 0) / 100.0, 3)
         s('verticalspeed', vspd)
+        s('verticalspeed_fpm', round(vspd * 196.850394, 1))
+        s('vx', vx_ms)
+        s('vy', vy_ms)
         s('vz', vspd)
+        s('glide_ratio', round(math.hypot(vx_ms, vy_ms) / vspd, 2) if abs(vspd) > 0.05 else 0.0)
         home_alt_val = status_cache.get('home_alt')
         if isinstance(home_alt_val, (int, float)):
+            s('HomeAlt', home_alt_val)
             s('altoffsethome', round(alt_msl - home_alt_val, 3))
         h_lat = status_cache.get('home_lat')
         h_lng = status_cache.get('home_lng')
@@ -891,14 +941,21 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
             d_lat = r_lat2 - r_lat1
             d_lon = math.radians(lng_deg - h_lng)
             a_val = math.sin(d_lat / 2) ** 2 + math.cos(r_lat1) * math.cos(r_lat2) * math.sin(d_lon / 2) ** 2
-            s('DistToMAV', round(6371000.0 * 2 * math.atan2(math.sqrt(a_val), math.sqrt(max(0.0, 1.0 - a_val))), 2))
+            d_home = round(6371000.0 * 2 * math.atan2(math.sqrt(a_val), math.sqrt(max(0.0, 1.0 - a_val))), 2)
+            s('DistToMAV', d_home)
+            s('DistToHome', d_home)
+            s('ELToMAV', round(math.degrees(math.atan2(rel_m, d_home)), 2) if d_home > 1.0 else 0.0)
+            gs_cur = float(status_cache.get('groundspeed', 0.0) or 0.0)
+            s('toh', int(d_home / gs_cur) if gs_cur > 0.5 else 0)
             y_b = math.sin(d_lon) * math.cos(r_lat2)
             x_b = math.cos(r_lat1) * math.sin(r_lat2) - math.sin(r_lat1) * math.cos(r_lat2) * math.cos(d_lon)
             s('AZToMAV', round((math.degrees(math.atan2(y_b, x_b)) + 360.0) % 360.0, 2))
     elif mtype == 'LOCAL_POSITION_NED':
-        s('pos_n', round(float(getattr(msg, 'x', 0.0)), 3))
-        s('pos_e', round(float(getattr(msg, 'y', 0.0)), 3))
-        s('pos_u', round(-float(getattr(msg, 'z', 0.0)), 3))
+        px = round(float(getattr(msg, 'x', 0.0)), 3)
+        py = round(float(getattr(msg, 'y', 0.0)), 3)
+        pz = round(float(getattr(msg, 'z', 0.0)), 3)
+        s('posn', px); s('pose', py); s('posd', pz)
+        s('pos_n', px); s('pos_e', py); s('pos_u', -pz)
     elif mtype == 'VFR_HUD':
         s('airspeed', round(float(getattr(msg, 'airspeed', 0.0)), 4))
         gs = round(float(getattr(msg, 'groundspeed', 0.0)), 4)
@@ -912,55 +969,85 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         s('ekf_pos_abs', bool(flags & 16))
         s('ekf_glitch', bool(flags & 1024))
         s('ekf_innov', round(max(float(getattr(msg, 'pos_horiz_ratio', 0.0)), float(getattr(msg, 'vel_ratio', 0.0))), 4))
-        s('ekf_horiz_acc', round(float(getattr(msg, 'pos_horiz_accuracy', 0.0)), 3))
-        s('ekf_vert_acc', round(float(getattr(msg, 'pos_vert_accuracy', 0.0)), 3))
+        hacc = round(float(getattr(msg, 'pos_horiz_accuracy', 0.0)), 3)
+        vacc = round(float(getattr(msg, 'pos_vert_accuracy', 0.0)), 3)
+        s('ekf_horiz_acc', hacc); s('ekf_vert_acc', vacc)
+        s('ekfposhoracc', hacc); s('ekfposvertacc', vacc)
     elif mtype == 'ATTITUDE':
         roll_rad = float(getattr(msg, 'roll', 0.0))
-        yawspeed_rad = float(getattr(msg, 'yawspeed', 0.0))
-        yawspeed_deg = round(math.degrees(yawspeed_rad), 4)
-        s('roll', round(math.degrees(roll_rad), 4))
+        roll_deg = math.degrees(roll_rad)
+        yawspeed_deg = round(math.degrees(float(getattr(msg, 'yawspeed', 0.0))), 4)
+        s('roll', round(roll_deg, 4))
         s('pitch', round(math.degrees(getattr(msg, 'pitch', 0.0)), 4))
         s('yaw', round(math.degrees(getattr(msg, 'yaw', 0.0)) % 360.0, 4))
         s('rollspeed', round(math.degrees(getattr(msg, 'rollspeed', 0.0)), 4))
         s('pitchspeed', round(math.degrees(getattr(msg, 'pitchspeed', 0.0)), 4))
         s('yawspeed', yawspeed_deg)
-        s('turnrate', round(yawspeed_deg, 3))
+        cos_r = math.cos(roll_rad)
+        s('turng', round(1.0 / cos_r, 5) if abs(cos_r) > 0.05 else 1.0)
         gs = float(status_cache.get('groundspeed', 0.0) or 0.0)
-        if gs > 1.0 and abs(yawspeed_rad) > 0.005:
-            s('turnradius', round(gs / abs(yawspeed_rad), 1))
-        elif gs > 1.0 and abs(roll_rad) > 0.035:
-            s('turnradius', round((gs * gs) / (9.80665 * abs(math.tan(roll_rad))), 1))
-        else:
+        if gs <= 1.0:
+            s('turnrate', 0.0)
+            s('radius', 0.0)
             s('turnradius', 0.0)
+        else:
+            s('turnrate', round((roll_deg * 9.80665) / gs, 4))
+            tan_r = math.tan(roll_rad)
+            rad_m = round((gs * gs) / (9.80665 * tan_r), 2) if abs(tan_r) > 1e-4 else 0.0
+            s('radius', rad_m)
+            s('turnradius', rad_m)
     elif mtype == 'RAW_IMU':
         x, y, z = getattr(msg, 'xacc', 0), getattr(msg, 'yacc', 0), getattr(msg, 'zacc', 0)
+        gx, gy, gz = getattr(msg, 'xgyro', 0), getattr(msg, 'ygyro', 0), getattr(msg, 'zgyro', 0)
+        mx, my, mz = getattr(msg, 'xmag', 0), getattr(msg, 'ymag', 0), getattr(msg, 'zmag', 0)
         s('ax', x); s('ay', y); s('az', z)
-        s('gx', getattr(msg, 'xgyro', 0)); s('gy', getattr(msg, 'ygyro', 0)); s('gz', getattr(msg, 'zgyro', 0))
-        s('mx', getattr(msg, 'xmag', 0)); s('my', getattr(msg, 'ymag', 0)); s('mz', getattr(msg, 'zmag', 0))
+        s('gx', gx); s('gy', gy); s('gz', gz)
+        s('mx', mx); s('my', my); s('mz', mz)
         s('accelsq', round(math.sqrt(x * x + y * y + z * z) / 1000.0, 5))
+        s('gyrosq', round(math.sqrt(gx * gx + gy * gy + gz * gz), 4))
+        s('magfield', round(math.sqrt(mx * mx + my * my + mz * mz), 2))
         t = getattr(msg, 'temperature', 0)
         if t:
-            s('imu_temp', round(t / 100.0, 2))
+            t_c = round(t / 100.0, 2)
+            s('imu_temp', t_c)
+            s('imu1_temp', t_c)
     elif mtype == 'SCALED_IMU2':
         x, y, z = getattr(msg, 'xacc', 0), getattr(msg, 'yacc', 0), getattr(msg, 'zacc', 0)
+        gx, gy, gz = getattr(msg, 'xgyro', 0), getattr(msg, 'ygyro', 0), getattr(msg, 'zgyro', 0)
+        mx, my, mz = getattr(msg, 'xmag', 0), getattr(msg, 'ymag', 0), getattr(msg, 'zmag', 0)
         s('ax2', x); s('ay2', y); s('az2', z)
-        s('gx2', getattr(msg, 'xgyro', 0)); s('gy2', getattr(msg, 'ygyro', 0)); s('gz2', getattr(msg, 'zgyro', 0))
-        s('mx2', getattr(msg, 'xmag', 0)); s('my2', getattr(msg, 'ymag', 0)); s('mz2', getattr(msg, 'zmag', 0))
+        s('gx2', gx); s('gy2', gy); s('gz2', gz)
+        s('mx2', mx); s('my2', my); s('mz2', mz)
         s('accelsq2', round(math.sqrt(x * x + y * y + z * z) / 1000.0, 5))
+        s('gyrosq2', round(math.sqrt(gx * gx + gy * gy + gz * gz), 4))
+        s('magfield2', round(math.sqrt(mx * mx + my * my + mz * mz), 2))
+        t = getattr(msg, 'temperature', 0)
+        if t:
+            s('imu2_temp', round(t / 100.0, 2))
     elif mtype == 'SCALED_IMU3':
         x, y, z = getattr(msg, 'xacc', 0), getattr(msg, 'yacc', 0), getattr(msg, 'zacc', 0)
+        gx, gy, gz = getattr(msg, 'xgyro', 0), getattr(msg, 'ygyro', 0), getattr(msg, 'zgyro', 0)
+        mx, my, mz = getattr(msg, 'xmag', 0), getattr(msg, 'ymag', 0), getattr(msg, 'zmag', 0)
         s('ax3', x); s('ay3', y); s('az3', z)
-        s('gx3', getattr(msg, 'xgyro', 0)); s('gy3', getattr(msg, 'ygyro', 0)); s('gz3', getattr(msg, 'zgyro', 0))
-        s('mx3', getattr(msg, 'xmag', 0)); s('my3', getattr(msg, 'ymag', 0)); s('mz3', getattr(msg, 'zmag', 0))
+        s('gx3', gx); s('gy3', gy); s('gz3', gz)
+        s('mx3', mx); s('my3', my); s('mz3', mz)
         s('accelsq3', round(math.sqrt(x * x + y * y + z * z) / 1000.0, 5))
+        s('gyrosq3', round(math.sqrt(gx * gx + gy * gy + gz * gz), 4))
+        s('magfield3', round(math.sqrt(mx * mx + my * my + mz * mz), 2))
+        t = getattr(msg, 'temperature', 0)
+        if t:
+            s('imu3_temp', round(t / 100.0, 2))
     elif mtype == 'SCALED_PRESSURE':
         s('press_abs', round(getattr(msg, 'press_abs', 0.0), 3))
-        s('press_diff', round(getattr(msg, 'press_diff', 0.0), 4))
-        s('temperature', round(getattr(msg, 'temperature', 0) / 100.0, 2))
+        pd = round(getattr(msg, 'press_diff', 0.0), 4)
+        s('press_diff', pd); s('differential_pressure', pd)
+        pt = round(getattr(msg, 'temperature', 0) / 100.0, 2)
+        s('temperature', pt); s('press_temp', pt)
     elif mtype == 'SCALED_PRESSURE2':
         s('press_abs2', round(getattr(msg, 'press_abs', 0.0), 3))
         s('press_diff2', round(getattr(msg, 'press_diff', 0.0), 4))
-        s('temperature2', round(getattr(msg, 'temperature', 0) / 100.0, 2))
+        pt2 = round(getattr(msg, 'temperature', 0) / 100.0, 2)
+        s('temperature2', pt2); s('press_temp2', pt2)
     elif mtype == 'AHRS':
         s('ahrs_omegaIx', round(getattr(msg, 'omegaIx', 0.0), 5))
         s('ahrs_omegaIy', round(getattr(msg, 'omegaIy', 0.0), 5))
@@ -985,11 +1072,15 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         s('ahrs3_lng', round(getattr(msg, 'lng', 0) / 1e7, 5))
     elif mtype == 'RC_CHANNELS':
         s('chancount', int(getattr(msg, 'chancount', 0) or 0))
-        s('rc_rssi', int(getattr(msg, 'rssi', 0) or 0))
+        raw_rssi = int(getattr(msg, 'rssi', 0) or 0)
+        s('rc_rssi', raw_rssi)
+        s('rxrssi', 0 if raw_rssi == 255 else int(raw_rssi / 254.0 * 100.0))
         for i in range(1, 19):
             s(f'ch{i}in', int(getattr(msg, f'chan{i}_raw', 0) or 0))
     elif mtype == 'RC_CHANNELS_RAW':
-        s('rc_rssi', int(getattr(msg, 'rssi', 0) or 0))
+        raw_rssi = int(getattr(msg, 'rssi', 0) or 0)
+        s('rc_rssi', raw_rssi)
+        s('rxrssi', 0 if raw_rssi == 255 else int(raw_rssi / 254.0 * 100.0))
         for i in range(1, 9):
             s(f'ch{i}in', int(getattr(msg, f'chan{i}_raw', 0) or 0))
     elif mtype == 'SERVO_OUTPUT_RAW':
@@ -1003,7 +1094,8 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
             for i in range(1, 17):
                 s(f'ch{i + 16}out', int(getattr(msg, f'servo{i}_raw', 0) or 0))
     elif mtype == 'SYS_STATUS':
-        s('cpu_load', round(getattr(msg, 'load', 0) / 10.0, 1))
+        cload = round(getattr(msg, 'load', 0) / 10.0, 1)
+        s('cpu_load', cload); s('load', cload)
         s('drop_rate_comm', round(getattr(msg, 'drop_rate_comm', 0) / 100.0, 2))
         s('errors_comm', int(getattr(msg, 'errors_comm', 0) or 0))
         vb = getattr(msg, 'voltage_battery', 0)
@@ -1011,21 +1103,28 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
             s('battery_voltage', round(vb / 1000.0, 4))
         cb = getattr(msg, 'current_battery', -1)
         if cb >= 0:
-            s('battery_current', round(cb / 100.0, 2))
+            c_a = round(cb / 100.0, 2)
+            s('battery_current', c_a); s('current', c_a)
         br = getattr(msg, 'battery_remaining', -1)
         if br >= 0:
             s('battery_remaining', int(br))
         _update_derived_battery_metrics(status_cache, dirty_cache)
     elif mtype == 'POWER_STATUS':
-        s('boardvoltage', int(getattr(msg, 'Vcc', 0) or 0))
-        s('servo_voltage', int(getattr(msg, 'Vservo', 0) or 0))
+        bv = int(getattr(msg, 'Vcc', 0) or 0)
+        sv = int(getattr(msg, 'Vservo', 0) or 0)
+        s('boardvoltage', bv)
+        s('servo_voltage', sv)
+        s('servovoltage', round(sv / 1000.0, 3))
         s('power_flags', int(getattr(msg, 'flags', 0) or 0))
     elif mtype == 'HWSTATUS':
-        s('hw_vcc', round(getattr(msg, 'Vcc', 0) / 1000.0, 3))
-        s('hw_i2cerr', int(getattr(msg, 'I2Cerr', 0) or 0))
+        hwv = round(getattr(msg, 'Vcc', 0) / 1000.0, 3)
+        i2ce = int(getattr(msg, 'I2Cerr', 0) or 0)
+        s('hw_vcc', hwv); s('hwvoltage', hwv)
+        s('hw_i2cerr', i2ce); s('i2cerrors', i2ce)
     elif mtype == 'MEMINFO':
+        fm = int(getattr(msg, 'freemem', 0) or 0)
         s('meminfo_brkval', int(getattr(msg, 'brkval', 0) or 0))
-        s('meminfo_freemem', int(getattr(msg, 'freemem', 0) or 0))
+        s('meminfo_freemem', fm); s('freemem', fm)
     elif mtype == 'SYSTEM_TIME':
         s('time_unix_usec', int(getattr(msg, 'time_unix_usec', 0) or 0))
         s('time_boot_ms', int(getattr(msg, 'time_boot_ms', 0) or 0))
@@ -1035,20 +1134,32 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
     elif mtype == 'AIRSPEED_AUTOCAL':
         s('asratio', round(getattr(msg, 'ratio', 0.0), 5))
     elif mtype == 'VIBRATION':
-        s('vibe_x', round(getattr(msg, 'vibration_x', 0.0), 4))
-        s('vibe_y', round(getattr(msg, 'vibration_y', 0.0), 4))
-        s('vibe_z', round(getattr(msg, 'vibration_z', 0.0), 4))
-        s('clip0', int(getattr(msg, 'clipping_0', 0) or 0))
-        s('clip1', int(getattr(msg, 'clipping_1', 0) or 0))
-        s('clip2', int(getattr(msg, 'clipping_2', 0) or 0))
+        vx_v = round(getattr(msg, 'vibration_x', 0.0), 4)
+        vy_v = round(getattr(msg, 'vibration_y', 0.0), 4)
+        vz_v = round(getattr(msg, 'vibration_z', 0.0), 4)
+        c0 = int(getattr(msg, 'clipping_0', 0) or 0)
+        c1 = int(getattr(msg, 'clipping_1', 0) or 0)
+        c2 = int(getattr(msg, 'clipping_2', 0) or 0)
+        s('vibe_x', vx_v); s('vibe_y', vy_v); s('vibe_z', vz_v)
+        s('vibex', vx_v); s('vibey', vy_v); s('vibez', vz_v)
+        s('clip0', c0); s('clip1', c1); s('clip2', c2)
+        s('vibeclip0', c0); s('vibeclip1', c1); s('vibeclip2', c2)
     elif mtype == 'EKF_STATUS_REPORT':
-        s('ekf_flags', int(getattr(msg, 'flags', 0) or 0))
-        s('ekf_vel_var', round(getattr(msg, 'velocity_variance', 0.0), 4))
-        s('ekf_pos_h_var', round(getattr(msg, 'pos_horiz_variance', 0.0), 4))
-        s('ekf_pos_v_var', round(getattr(msg, 'pos_vert_variance', 0.0), 4))
-        s('ekf_comp_var', round(getattr(msg, 'compass_variance', 0.0), 4))
-        s('ekf_terr_var', round(getattr(msg, 'terrain_alt_variance', 0.0), 4))
-        s('ekf_aspd_var', round(getattr(msg, 'airspeed_variance', 0.0), 4))
+        ef = int(getattr(msg, 'flags', 0) or 0)
+        evv = round(getattr(msg, 'velocity_variance', 0.0), 4)
+        epv_h = round(getattr(msg, 'pos_horiz_variance', 0.0), 4)
+        epv_v = round(getattr(msg, 'pos_vert_variance', 0.0), 4)
+        ecv = round(getattr(msg, 'compass_variance', 0.0), 4)
+        etv = round(getattr(msg, 'terrain_alt_variance', 0.0), 4)
+        eav = round(getattr(msg, 'airspeed_variance', 0.0), 4)
+        s('ekf_flags', ef); s('ekfflags', ef)
+        s('ekf_vel_var', evv); s('ekfvelv', evv)
+        s('ekf_pos_h_var', epv_h); s('ekfposhor', epv_h)
+        s('ekf_pos_v_var', epv_v); s('ekfposvert', epv_v)
+        s('ekf_comp_var', ecv); s('ekfcompv', ecv)
+        s('ekf_terr_var', etv); s('ekfteralt', etv)
+        s('ekf_aspd_var', eav)
+        s('ekfstatus', round(max(evv, ecv, epv_h, epv_v, etv), 4))
     elif mtype == 'GPS_RAW_INT':
         s('gpsstatus', int(getattr(msg, 'fix_type', 0) or 0))
         s('satcount', int(getattr(msg, 'satellites_visible', 0) or 0))
@@ -1061,8 +1172,11 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         s('gps_vel', round(getattr(msg, 'vel', 0) / 100.0, 2))
         s('gps_cog', round(getattr(msg, 'cog', 0) / 100.0, 2))
         s('gps_alt', round(getattr(msg, 'alt', 0) / 1000.0, 2))
-        s('h_acc', round(getattr(msg, 'h_acc', 0) / 1000.0, 3))
-        s('v_acc', round(getattr(msg, 'v_acc', 0) / 1000.0, 3))
+        ha = round(getattr(msg, 'h_acc', 0) / 1000.0, 3)
+        va = round(getattr(msg, 'v_acc', 0) / 1000.0, 3)
+        s('h_acc', ha); s('gpsh_acc', ha)
+        s('v_acc', va); s('gpsv_acc', va)
+        s('gpsyaw', round(getattr(msg, 'yaw', 0) / 100.0, 2))
     elif mtype == 'GPS2_RAW':
         s('gpsstatus2', int(getattr(msg, 'fix_type', 0) or 0))
         s('satcount2', int(getattr(msg, 'satellites_visible', 0) or 0))
@@ -1105,35 +1219,54 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
         if cb2 >= 0:
             s('battery_current2', round(cb2 / 100.0, 2))
     elif mtype == 'TERRAIN_REPORT':
+        ts_p = int(getattr(msg, 'pending', 0) or 0)
+        ts_l = int(getattr(msg, 'loaded', 0) or 0)
+        ts_sp = int(getattr(msg, 'spacing', 0) or 0)
         s('ter_alt', round(getattr(msg, 'terrain_height', 0.0), 2))
         s('ter_curalt', round(getattr(msg, 'current_height', 0.0), 2))
-        s('ter_spacing', int(getattr(msg, 'spacing', 0) or 0))
-        s('ter_pending', int(getattr(msg, 'pending', 0) or 0))
-        s('ter_loaded', int(getattr(msg, 'loaded', 0) or 0))
+        s('ter_spacing', ts_sp); s('ter_space', ts_sp)
+        s('ter_pending', ts_p); s('ter_pend', ts_p)
+        s('ter_loaded', ts_l); s('ter_load', ts_l)
     elif mtype == 'WIND':
         s('wind_dir', round(getattr(msg, 'direction', 0.0), 2))
         s('wind_vel', round(getattr(msg, 'speed', 0.0), 3))
         s('wind_z', round(getattr(msg, 'speed_z', 0.0), 3))
     elif mtype == 'RANGEFINDER':
-        s('sonar_range', round(getattr(msg, 'distance', 0.0), 3))
-        s('rangefinder_volt', round(getattr(msg, 'voltage', 0.0), 3))
+        sr = round(getattr(msg, 'distance', 0.0), 3)
+        sv = round(getattr(msg, 'voltage', 0.0), 3)
+        s('sonar_range', sr); s('sonarrange', sr)
+        s('rangefinder_volt', sv); s('sonarvoltage', sv)
     elif mtype == 'DISTANCE_SENSOR':
-        s('rngfnd_dist', round(getattr(msg, 'current_distance', 0) / 100.0, 3))
+        ds = round(getattr(msg, 'current_distance', 0) / 100.0, 3)
+        sid = int(getattr(msg, 'id', 0) or 0)
+        s('rngfnd_dist', ds)
+        if 0 <= sid < 10:
+            s(f'rangefinder{sid + 1}', ds)
     elif mtype == 'RPM':
         s('rpm1', round(getattr(msg, 'rpm1', 0.0), 1))
         s('rpm2', round(getattr(msg, 'rpm2', 0.0), 1))
     elif mtype == 'RADIO_STATUS':
-        s('radio_rssi', int(getattr(msg, 'rssi', 0) or 0))
-        s('radio_remrssi', int(getattr(msg, 'remrssi', 0) or 0))
-        s('radio_txbuf', int(getattr(msg, 'txbuf', 0) or 0))
-        s('radio_noise', int(getattr(msg, 'noise', 0) or 0))
-        s('radio_remnoise', int(getattr(msg, 'remnoise', 0) or 0))
-        s('radio_rxerrors', int(getattr(msg, 'rxerrors', 0) or 0))
-        s('radio_fixed', int(getattr(msg, 'fixed', 0) or 0))
+        rr = int(getattr(msg, 'rssi', 0) or 0)
+        rm = int(getattr(msg, 'remrssi', 0) or 0)
+        txb = int(getattr(msg, 'txbuf', 0) or 0)
+        ns = int(getattr(msg, 'noise', 0) or 0)
+        rn = int(getattr(msg, 'remnoise', 0) or 0)
+        rxe = int(getattr(msg, 'rxerrors', 0) or 0)
+        fx = int(getattr(msg, 'fixed', 0) or 0)
+        s('radio_rssi', rr); s('rssi', rr)
+        s('radio_remrssi', rm); s('remrssi', rm)
+        s('radio_txbuf', txb); s('txbuffer', txb)
+        s('radio_noise', ns); s('noise', ns)
+        s('radio_remnoise', rn); s('remnoise', rn)
+        s('radio_rxerrors', rxe); s('rxerrors', rxe)
+        s('radio_fixed', fx); s('fixedp', fx)
     elif mtype == 'FENCE_STATUS':
-        s('fence_breach_status', int(getattr(msg, 'breach_status', 0) or 0))
-        s('fence_breach_count', int(getattr(msg, 'breach_count', 0) or 0))
-        s('fence_breach_type', int(getattr(msg, 'breach_type', 0) or 0))
+        fs = int(getattr(msg, 'breach_status', 0) or 0)
+        fc = int(getattr(msg, 'breach_count', 0) or 0)
+        ft = int(getattr(msg, 'breach_type', 0) or 0)
+        s('fence_breach_status', fs); s('fenceb_status', fs)
+        s('fence_breach_count', fc); s('fenceb_count', fc)
+        s('fence_breach_type', ft); s('fenceb_type', ft)
     elif mtype == 'NAMED_VALUE_FLOAT':
         raw_name = getattr(msg, 'name', '')
         if isinstance(raw_name, bytes):
@@ -1144,17 +1277,28 @@ def collect_mavlink_status_fields(msg, status_cache, dirty_cache):
     elif mtype == 'NAV_CONTROLLER_OUTPUT':
         nav_brng = int(getattr(msg, 'nav_bearing', 0) or 0)
         tgt_brng = int(getattr(msg, 'target_bearing', 0) or 0)
-        s('wp_dist', int(getattr(msg, 'wp_dist', 0) or 0))
+        ae = round(float(getattr(msg, 'alt_error', 0.0)), 3)
+        ase = round(float(getattr(msg, 'aspd_error', 0.0)) * 0.01, 5)
+        wpd = int(getattr(msg, 'wp_dist', 0) or 0)
+        s('wp_dist', wpd)
         s('nav_bearing', nav_brng)
         s('target_bearing', tgt_brng)
         s('nav_roll', round(float(getattr(msg, 'nav_roll', 0.0)), 3))
         s('nav_pitch', round(float(getattr(msg, 'nav_pitch', 0.0)), 3))
-        s('alt_error', round(float(getattr(msg, 'alt_error', 0.0)), 3))
-        s('aspd_error', round(float(getattr(msg, 'aspd_error', 0.0)) * 0.01, 5))
+        s('alt_error', ae)
+        s('aspd_error', ase)
         s('xtrack_error', round(float(getattr(msg, 'xtrack_error', 0.0)), 3))
-        hdg = status_cache.get('heading')
-        if isinstance(hdg, (int, float)):
-            s('ber_error', round(((nav_brng - hdg + 540.0) % 360.0) - 180.0, 2))
+        gs_cur = float(status_cache.get('groundspeed', 0.0) or 0.0)
+        s('tot', int(wpd / gs_cur) if gs_cur > 0.5 else 0)
+        cur_alt = float(status_cache.get('alt', 0.0) or 0.0)
+        cur_aspd = float(status_cache.get('airspeed', 0.0) or 0.0)
+        t_alt = round(cur_alt + ae, 2)
+        s('targetalt', t_alt)
+        s('targetaltd100', round((t_alt / 100.0) % 10.0, 3))
+        s('targetairspeed', round(cur_aspd + ase, 2))
+        yaw_cur = status_cache.get('yaw')
+        if isinstance(yaw_cur, (int, float)):
+            s('ber_error', round(tgt_brng - yaw_cur, 3))
     elif mtype == 'SIMSTATE':
         s('sim_lat', round(getattr(msg, 'lat', 0) / 1e7, 6))
         s('sim_lng', round(getattr(msg, 'lng', 0) / 1e7, 6))

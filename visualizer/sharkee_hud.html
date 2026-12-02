@@ -625,27 +625,10 @@ body:not(.dark-mode) .msg-toast-ticker {
             border-color: #15803d;
         }
 
-        #btn-browse-all-status,
-        body:not(.dark-mode) #btn-browse-all-status {
-            background: #16a34a;
-            border-color: #22c55e;
-            color: #ffffff;
-            font-weight: 800;
-        }
-
-        #btn-browse-all-status:hover,
-        body:not(.dark-mode) #btn-browse-all-status:hover {
-            background: #15803d;
-            border-color: #22c55e;
-            color: #ffffff;
-        }
-
-        #btn-browse-all-status.active,
-        body:not(.dark-mode) #btn-browse-all-status.active,
         #btn-status-live-only.active,
         body:not(.dark-mode) #btn-status-live-only.active {
-            background: #15803d;
-            border-color: #4ade80;
+            background: #16a34a;
+            border-color: #22c55e;
             color: #ffffff;
         }
 
@@ -5356,19 +5339,16 @@ body:not(.dark-mode) .msg-toast-ticker {
                     <span id="status-known-count" class="status-count-pill">0 / 0 LIVE</span>
                 </div>
                 <div style="display: flex; gap: 4px; align-items: center;">
-                    <button id="btn-browse-all-status" class="msg-action-btn" title="Expand or collapse all status parameters">
-                        Browse
-                    </button>
                     <button id="btn-clear-status-pins" class="msg-action-btn" title="Unpin all status chips">
                         Clear
                     </button>
                 </div>
             </div>
 
-            <!-- Search bar (catalog stays collapsed automatically when empty unless Browse is active) -->
+            <!-- Search bar (catalog stays collapsed automatically when empty) -->
             <div class="msg-search-box">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity: 0.6; flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="status-search-input" placeholder="Search status (e.g. ahrs2, AOA, ch1, vibe)..." autocomplete="off" spellcheck="false">
+                <input type="text" id="status-search-input" placeholder="Search..." autocomplete="off" spellcheck="false">
                 <button id="btn-clear-status-search" style="background: none; border: none; padding: 0 4px; color: var(--text-secondary); cursor: pointer; display: none;">&times;</button>
             </div>
 
@@ -5386,8 +5366,8 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             <!-- Pinned Status Chips Grid -->
             <div id="status-pinned-grid" class="status-pinned-grid"></div>
-            <div id="status-collapsed-hint" class="status-collapsed-hint" title="Click to browse all live status parameters">
-                Catalog collapsed — search above or click Browse
+            <div id="status-collapsed-hint" class="status-collapsed-hint" style="cursor: default;">
+                Search above to find and pin parameters
             </div>
         </div>
 
@@ -7046,30 +7026,41 @@ body:not(.dark-mode) .msg-toast-ticker {
             'ch5percent', 'ch6percent', 'ch7percent', 'ch8percent',
             'ch9percent', 'ch10percent', 'ch11percent', 'ch12percent',
             'ch13percent', 'ch14percent', 'ch15percent', 'ch16percent',
-            'chancount', 'climbrate', 'cpu_load', 'distTraveled', 'DistToMAV', 'drop_rate_comm',
-            'ekf_aspd_var', 'ekf_comp_var', 'ekf_flags',
-            'ekf_glitch', 'ekf_horiz_acc', 'ekf_innov', 'ekf_pos_abs',
-            'ekf_pos_h_var', 'ekf_pos_v_var', 'ekf_vel_var', 'ekf_vert_acc', 'errors_comm',
-            'fence_breach_count', 'fence_breach_status', 'fence_breach_type',
-            'gps_alt', 'gps_alt2', 'gps_cog', 'gps_vel',
-            'gpshdop', 'gpshdop2', 'gpsstatus', 'gpsstatus2', 'gpsvdop',
-            'groundcourse', 'groundspeed', 'gx', 'gy', 'gz', 'gx2', 'gy2', 'gz2', 'gx3', 'gy3', 'gz3',
-            'h_acc', 'heading', 'home_alt', 'home_lat', 'home_lng', 'hw_i2cerr', 'hw_vcc',
-            'imu_temp', 'lat', 'lat2', 'lng', 'lng2',
-            'meminfo_brkval', 'meminfo_freemem', 'mode',
+            'chancount', 'climbrate', 'cpu_load', 'differential_pressure', 'DistToHome', 'distTraveled', 'DistToMAV', 'drop_rate_comm',
+            'ekf_aspd_var', 'ekf_comp_var', 'ekf_flags', 'ekf_glitch', 'ekf_horiz_acc', 'ekf_innov',
+            'ekf_pos_abs', 'ekf_pos_h_var', 'ekf_pos_v_var', 'ekf_vel_var', 'ekf_vert_acc',
+            'ekfcompv', 'ekfflags', 'ekfposhor', 'ekfposhoracc', 'ekfposvert', 'ekfposvertacc', 'ekfstatus', 'ekfteralt', 'ekfvelv',
+            'ELToMAV', 'errors_comm',
+            'fence_breach_count', 'fence_breach_status', 'fence_breach_type', 'fenceb_count', 'fenceb_status', 'fenceb_type', 'fixedp', 'freemem',
+            'glide_ratio', 'gps_alt', 'gps_alt2', 'gps_cog', 'gps_vel',
+            'gpsh_acc', 'gpsh_acc2', 'gpshdop', 'gpshdop2', 'gpsstatus', 'gpsstatus2', 'gpsv_acc', 'gpsv_acc2', 'gpsvdop', 'gpsyaw', 'gpsyaw2',
+            'groundcourse', 'groundspeed', 'gx', 'gy', 'gz', 'gx2', 'gy2', 'gz2', 'gx3', 'gy3', 'gz3', 'gyrosq', 'gyrosq2', 'gyrosq3',
+            'h_acc', 'heading', 'HomeAlt', 'home_alt', 'home_lat', 'home_lng', 'hw_i2cerr', 'hw_vcc', 'hwvoltage',
+            'i2cerrors', 'imu_temp', 'imu1_temp', 'imu2_temp', 'imu3_temp', 'lat', 'lat2', 'lng', 'lng2', 'load',
+            'magfield', 'magfield2', 'magfield3', 'meminfo_brkval', 'meminfo_freemem', 'mode',
             'mx', 'my', 'mz', 'mx2', 'my2', 'mz2', 'mx3', 'my3', 'mz3',
-            'nav_bearing', 'nav_pitch', 'nav_roll', 'pitch', 'pitchspeed',
-            'pos_e', 'pos_n', 'pos_u', 'power_flags', 'press_abs', 'press_abs2',
-            'press_diff', 'press_diff2', 'radio_fixed', 'radio_noise', 'radio_remnoise',
-            'radio_remrssi', 'radio_rssi', 'radio_rxerrors', 'radio_txbuf',
-            'rangefinder_volt', 'rc_rssi', 'rngfnd_dist', 'roll', 'rollspeed',
-            'rpm1', 'rpm2', 'satcount', 'satcount2', 'servo_voltage',
-            'sim_lat', 'sim_lng', 'sonar_range', 'SSA', 'target_bearing',
-            'temperature', 'temperature2', 'ter_alt', 'ter_curalt', 'ter_loaded', 'ter_pending', 'ter_spacing',
-            'throttle', 'time_boot_ms', 'time_unix_usec', 'turnradius', 'turnrate', 'v_acc', 'verticalspeed',
-            'vibe_x', 'vibe_y', 'vibe_z', 'clip0', 'clip1', 'clip2',
-            'wind_dir', 'wind_vel', 'wind_z', 'watts', 'timeInAir', 'wp_dist', 'wpno', 'xtrack_error', 'yaw', 'yawspeed',
-            'capabilities'
+            'nav_bearing', 'nav_pitch', 'nav_roll', 'noise', 'pitch', 'pitchspeed',
+            'pos_e', 'pos_n', 'pos_u', 'posd', 'pose', 'posn', 'power_flags',
+            'press_abs', 'press_abs2', 'press_diff', 'press_diff2', 'press_temp', 'press_temp2', 'QNH',
+            'radio_fixed', 'radio_noise', 'radio_remnoise', 'radio_remrssi', 'radio_rssi', 'radio_rxerrors', 'radio_txbuf',
+            'radius', 'rangefinder1', 'rangefinder2', 'rangefinder3', 'rangefinder4', 'rangefinder5',
+            'rangefinder6', 'rangefinder7', 'rangefinder8', 'rangefinder9', 'rangefinder10',
+            'rangefinder_volt', 'rc_rssi', 'remnoise', 'remrssi', 'rngfnd_dist', 'roll', 'rollspeed',
+            'rpm1', 'rpm2', 'rssi', 'rxerrors', 'rxrssi', 'satcount', 'satcount2', 'servo_voltage', 'servovoltage',
+            'sim_lat', 'sim_lng', 'sonar_range', 'sonarrange', 'sonarvoltage', 'SSA',
+            'target_bearing', 'targetairspeed', 'targetalt', 'targetaltd100',
+            'temperature', 'temperature2', 'ter_alt', 'ter_curalt', 'ter_load', 'ter_loaded', 'ter_pend', 'ter_pending', 'ter_space', 'ter_spacing',
+            'throttle', 'time_boot_ms', 'time_unix_usec', 'timeInAir', 'timeInAirMinSec', 'toh', 'tot',
+            'turng', 'turnradius', 'turnrate', 'txbuffer', 'uid', 'uid2', 'v_acc', 'verticalspeed', 'verticalspeed_fpm',
+            'vibe_x', 'vibe_y', 'vibe_z', 'vibeclip0', 'vibeclip1', 'vibeclip2', 'vibex', 'vibey', 'vibez',
+            'vx', 'vy', 'vz', 'watts', 'wind_dir', 'wind_vel', 'wind_z', 'wp_dist', 'wpno',
+            'xpdr_adsb_tx_sys_fail', 'xpdr_airborne_status', 'xpdr_board_temperature', 'xpdr_es1090_tx_enabled',
+            'xpdr_flight_id', 'xpdr_gps_no_fix', 'xpdr_gps_unavail', 'xpdr_ident_active',
+            'xpdr_interrogated_since_last', 'xpdr_maint_req', 'xpdr_mode_A_enabled', 'xpdr_mode_A_squawk_code',
+            'xpdr_mode_C_enabled', 'xpdr_mode_S_enabled', 'xpdr_nacp', 'xpdr_nic', 'xpdr_status_pending',
+            'xpdr_status_unavail', 'xpdr_x_bit_status',
+            'xtrack_error', 'yaw', 'yawspeed', 'capabilities', 'crit_AOA', 'current',
+            'current2', 'current3', 'current4', 'current5', 'current6', 'current7', 'current8', 'current9'
         ];
 
         const liveStatusValues = Object.create(null);
@@ -7092,8 +7083,7 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
 
         let pinnedStatusKeys = loadPinnedStatusKeys();
-        let isBrowseAllStatus = false;
-        let isStatusLiveOnly = true;
+        let isStatusLiveOnly = false;
         let statusSearchQuery = '';
         let statusCatalogKeysDirty = true;
         let statusRenderScheduled = false;
@@ -7173,10 +7163,10 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
             const collapsedHint = document.getElementById('status-collapsed-hint');
             if (collapsedHint) {
-                const showHint = !statusSearchQuery && !isBrowseAllStatus;
+                const showHint = !statusSearchQuery;
                 collapsedHint.style.display = showHint ? 'block' : 'none';
                 if (showHint) {
-                    collapsedHint.textContent = `${liveCount} live (${allKeys.length} total) — search above or click Browse to pin`;
+                    collapsedHint.textContent = `${liveCount} live / ${allKeys.length} total — search above to pin`;
                 }
             }
 
@@ -7187,12 +7177,12 @@ body:not(.dark-mode) .msg-toast-ticker {
                 return;
             }
 
-            // 1. Auto-collapse catalog when search is empty (unless Browse is explicitly toggled on)
+            // 1. Auto-collapse catalog when search is empty
             const catBox = document.getElementById('status-catalog-box');
             const catList = document.getElementById('status-catalog-list');
             const catTitle = document.getElementById('status-catalog-title');
             const catCount = document.getElementById('status-catalog-count');
-            const shouldShowCatalog = Boolean(statusSearchQuery) || isBrowseAllStatus;
+            const shouldShowCatalog = Boolean(statusSearchQuery);
 
             statusCatValueNodes.clear();
             if (catBox && catList) {
@@ -7200,14 +7190,12 @@ body:not(.dark-mode) .msg-toast-ticker {
                     catBox.style.display = 'none';
                     catList.innerHTML = '';
                 } else {
-                    let matched = statusSearchQuery
-                        ? allKeys.filter(k => k.toLowerCase().includes(statusSearchQuery))
-                        : allKeys;
-                    if (isStatusLiveOnly && !statusSearchQuery) {
+                    let matched = allKeys.filter(k => k.toLowerCase().includes(statusSearchQuery));
+                    if (isStatusLiveOnly) {
                         matched = matched.filter(k => liveStatusValues[k] !== undefined && liveStatusValues[k] !== null);
                     }
                     catBox.style.display = 'flex';
-                    if (catTitle) catTitle.textContent = statusSearchQuery ? 'MATCHING PARAMETERS' : 'STATUS PARAMETERS';
+                    if (catTitle) catTitle.textContent = 'MATCHING PARAMETERS';
                     if (catCount) catCount.textContent = `${matched.length}`;
                     catList.innerHTML = '';
 
@@ -7546,7 +7534,6 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         const statusSearchInput = document.getElementById('status-search-input');
         const btnClearStatusSearch = document.getElementById('btn-clear-status-search');
-        const btnBrowseAllStatus = document.getElementById('btn-browse-all-status');
         const btnClearStatusPins = document.getElementById('btn-clear-status-pins');
 
         if (statusSearchInput) {
@@ -7573,13 +7560,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                 renderStatusChipsTab(true);
             };
         }
-        if (btnBrowseAllStatus) {
-            btnBrowseAllStatus.onclick = () => {
-                isBrowseAllStatus = !isBrowseAllStatus;
-                btnBrowseAllStatus.classList.toggle('active', isBrowseAllStatus);
-                renderStatusChipsTab(true);
-            };
-        }
         const btnStatusLiveOnly = document.getElementById('btn-status-live-only');
         if (btnStatusLiveOnly) {
             btnStatusLiveOnly.classList.toggle('active', isStatusLiveOnly);
@@ -7587,16 +7567,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                 isStatusLiveOnly = !isStatusLiveOnly;
                 btnStatusLiveOnly.classList.toggle('active', isStatusLiveOnly);
                 renderStatusChipsTab(true);
-            };
-        }
-        const statusCollapsedHintEl = document.getElementById('status-collapsed-hint');
-        if (statusCollapsedHintEl) {
-            statusCollapsedHintEl.onclick = () => {
-                if (!isBrowseAllStatus) {
-                    isBrowseAllStatus = true;
-                    if (btnBrowseAllStatus) btnBrowseAllStatus.classList.add('active');
-                    renderStatusChipsTab(true);
-                }
             };
         }
         if (btnClearStatusPins) {
