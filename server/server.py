@@ -776,7 +776,7 @@ async def mavlink_listener():
                             connection.close()
                         except Exception:
                             pass
-                        new_conn = mavutil.mavlink_connection(f'tcp:127.0.0.1:{found_port}')
+                        new_conn = mavutil.mavlink_connection(f'tcp:127.0.0.1:{found_port}', source_system=254, source_component=190)
                         connection = new_conn
                         mission_handler.conn = connection
                         MAVLINK_DEVICE = f'tcp:127.0.0.1:{found_port}'
@@ -795,7 +795,7 @@ async def mavlink_listener():
                     if check_port_listening('127.0.0.1', candidate):
                         try:
                             print(f"[MAVLink Auto-Discovery] Active SITL instance detected on tcp:127.0.0.1:{candidate}! Connecting...")
-                            new_conn = mavutil.mavlink_connection(f'tcp:127.0.0.1:{candidate}')
+                            new_conn = mavutil.mavlink_connection(f'tcp:127.0.0.1:{candidate}', source_system=254, source_component=190)
                             connection = new_conn
                             mission_handler.conn = connection
                             MAVLINK_DEVICE = f'tcp:127.0.0.1:{candidate}'
@@ -847,7 +847,7 @@ async def mavlink_listener():
                 reconnect_target = 'tcp:127.0.0.1:5762' if check_port_listening('127.0.0.1', 5762) else ('tcp:127.0.0.1:5763' if check_port_listening('127.0.0.1', 5763) else None)
                 if reconnect_target:
                     try:
-                        connection = mavutil.mavlink_connection(reconnect_target)
+                        connection = mavutil.mavlink_connection(reconnect_target, source_system=254, source_component=190)
                         mission_handler.conn = connection
                         MAVLINK_DEVICE = reconnect_target
                         MAVLINK_URL = reconnect_target
@@ -2687,6 +2687,17 @@ def start_asyncio_loop():
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)
             loop.run_until_complete(main())
+        except OSError as e:
+            if getattr(e, 'errno', None) in (10048, 98):
+                # Another server.py instance is already bound on port 8766; release any auto-opened MAVLink link and exit loop
+                try:
+                    if connection:
+                        connection.close()
+                except Exception:
+                    pass
+                return
+            print(f"[AsyncIO Loop] Recovering from network event: {e}")
+            time.sleep(1)
         except Exception as e:
             print(f"[AsyncIO Loop] Recovering from connection event: {e}")
             time.sleep(1)
