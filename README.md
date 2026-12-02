@@ -41,30 +41,42 @@ To make the visualizer work seamlessly, `server.py` runs **two servers simultane
 
 ## Requirements & Installation
 
-For step-by-step Windows, Ubuntu/Debian/WSL, and macOS setup instructions, virtual environments, CLI flags, and troubleshooting, see [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
+Main branch for installation: [`feature/lxnav-hud`](https://github.com/MathiyazhaganRJ/ArdupilotSITL/tree/feature/lxnav-hud)
 
-### Python Packages (All Platforms)
+See the full step-by-step guide in [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md) for Windows, Linux, and macOS setup from virtual environment creation through launch.
 
-```bash
-pip install -r requirements.txt
-```
+### Quick Step-by-Step Setup
 
-### Ubuntu / Debian / WSL (Native Desktop Window Requirements)
-
-To run the standalone native desktop application window via GTK/WebKit2:
-
-```bash
-# Automated setup:
-chmod +x setup_ubuntu.sh
-./setup_ubuntu.sh
-
-# Or manual apt install:
-sudo apt update
-sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
-# (Use gir1.2-webkit2-4.0 if running Ubuntu 20.04 LTS)
-```
-
-> **Note for WSL**: If running without desktop GUI extensions, the server automatically runs in headless mode and pops open your default Windows browser tab, or you can explicitly run with `python server/server.py --headless`.
+1. **Clone the `feature/lxnav-hud` branch**:
+   ```bash
+   git clone -b feature/lxnav-hud https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
+   cd ArdupilotSITL
+   ```
+2. **Create and activate a virtual environment, then install dependencies**:
+   - **Windows (PowerShell)**:
+     ```powershell
+     python -m venv .venv
+     .\.venv\Scripts\Activate.ps1
+     python -m pip install --upgrade pip
+     pip install -r requirements.txt
+     ```
+   - **Linux (Ubuntu / Debian / WSL)**:
+     ```bash
+     sudo apt update
+     sudo apt install -y python3-venv python3-pip python3-dev python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+     python3 -m venv --system-site-packages .venv
+     source .venv/bin/activate
+     python -m pip install --upgrade pip
+     pip install -r requirements.txt
+     ```
+     *(Use `gir1.2-webkit2-4.0` on Ubuntu 20.04 LTS. For headless WSL without GUI extensions, run `python server/server.py --headless`.)*
+   - **macOS**:
+     ```bash
+     python3 -m venv .venv
+     source .venv/bin/activate
+     python -m pip install --upgrade pip
+     pip install -r requirements.txt
+     ```
 
 ---
 
