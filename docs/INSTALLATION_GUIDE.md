@@ -99,6 +99,50 @@ Requires **Python 3.10+** and **Git**.
 
 ---
 
+## Connection Sample Commands (UDP & USB / Serial)
+
+With `.venv` active, pass telemetry flags to `server/server.py`:
+
+### UDP Connection (All Platforms)
+
+```bash
+# Listen on default MAVLink UDP port 14550
+python server/server.py --udp 14550
+
+# Listen on a custom UDP port or specific interface
+python server/server.py --udp 14551
+python server/server.py --udp 127.0.0.1:14550
+```
+
+### USB / Serial Connection
+
+- **Windows**:
+  ```powershell
+  # Direct USB flight controller (115200 baud)
+  python server/server.py --com COM3 --baud 115200
+
+  # Telemetry radio (57600 baud)
+  python server/server.py --com COM4 --baud 57600
+  ```
+- **Linux**:
+  ```bash
+  # Direct USB flight controller
+  python server/server.py --com /dev/ttyACM0 --baud 115200
+
+  # USB telemetry radio
+  python server/server.py --com /dev/ttyUSB0 --baud 57600
+  ```
+- **macOS**:
+  ```bash
+  # Direct USB flight controller (replace with device from: ls /dev/cu.usb*)
+  python server/server.py --com /dev/cu.usbmodem14101 --baud 115200
+
+  # USB telemetry radio
+  python server/server.py --com /dev/cu.usbserial-0001 --baud 57600
+  ```
+
+---
+
 ## Next Sessions
 
 Activate `.venv` in new terminals before running `python server/server.py`:
