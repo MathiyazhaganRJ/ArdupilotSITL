@@ -262,22 +262,28 @@ def is_ardupilot_sitl_target(dev_str):
     d = str(dev_str).lower()
     return d.startswith('tcp') and any(h in d for h in ('127.0.0.1', 'localhost', '0.0.0.0')) and any(f':{p}' in d for p in (5760, 5762, 5763))
 
-def send_hardware_identity_queries(conn):
+banner_sent_for_conn = False
+hw_identity_retry_count = 0
+
+def send_hardware_identity_queries(conn, include_banner=True):
+    global banner_sent_for_conn
     if not conn:
         return
     try:
         t_sys = getattr(conn, 'target_system', 1) or 1
         t_comp = getattr(conn, 'target_component', 1) or 1
 
-        # 1. MAV_CMD_DO_SEND_BANNER (Command ID 42428) - Prompts ArduPilot to send startup text banner via STATUSTEXT
-        try:
-            conn.mav.command_long_send(
-                t_sys, t_comp,
-                42428, 0,
-                0, 0, 0, 0, 0, 0, 0
-            )
-        except Exception:
-            pass
+        # 1. MAV_CMD_DO_SEND_BANNER (Command ID 42428) - Strictly once per connection lifecycle
+        if include_banner and not banner_sent_for_conn:
+            banner_sent_for_conn = True
+            try:
+                conn.mav.command_long_send(
+                    t_sys, t_comp,
+                    42428, 0,
+                    0, 0, 0, 0, 0, 0, 0
+                )
+            except Exception:
+                pass
 
         # 2. MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES (Command ID 520, param1=1)
         try:
@@ -289,24 +295,7 @@ def send_hardware_identity_queries(conn):
         except Exception:
             pass
 
-        # 3. MAV_CMD_REQUEST_MESSAGE for AUTOPILOT_VERSION (Command ID 512, param1=148)
-        try:
-            conn.mav.command_long_send(
-                t_sys, t_comp,
-                mavutil.mavlink.MAV_CMD_REQUEST_MESSAGE, 0,
-                mavutil.mavlink.MAVLINK_MSG_ID_AUTOPILOT_VERSION,
-                0, 0, 0, 0, 0, 0
-            )
-        except Exception:
-            pass
-
-        # 4. Standard AUTOPILOT_VERSION_REQUEST (Message 183)
-        try:
-            conn.mav.autopilot_version_request_send(t_sys, t_comp)
-        except Exception:
-            pass
-
-        # 5. Request BRD_TYPE parameter (for PX4/Pixhawk boards)
+        # 3. Request BRD_TYPE parameter (for PX4/Pixhawk boards)
         try:
             conn.mav.param_request_read_send(t_sys, t_comp, b'BRD_TYPE', -1)
         except Exception:
@@ -336,6 +325,7 @@ def request_servo_function_params(conn):
 def switch_mavlink_target(raw_target, req_baud=115200):
     global connection, MAVLINK_DEVICE, MAVLINK_BAUD, MAVLINK_URL, heartbeat_received, is_auto_target
     global is_network_sitl, detected_fc_hardware, last_version_req_time, cached_vehicle_params
+    global banner_sent_for_conn, hw_identity_retry_count
     new_dev, new_baud = normalize_mavlink_target(raw_target, req_baud)
     print(f"[MAVLink] Switching MAVLink connection to {new_dev} (baud={new_baud})...")
     try:
@@ -357,6 +347,8 @@ def switch_mavlink_target(raw_target, req_baud=115200):
         heartbeat_received = False
         is_auto_target = False
         last_version_req_time = 0
+        banner_sent_for_conn = False
+        hw_identity_retry_count = 0
         cached_vehicle_params.clear()
         is_network_sitl = is_ardupilot_sitl_target(new_dev)
         if is_network_sitl:
@@ -759,6 +751,7 @@ mission_handler = MissionHandler(connection)
 async def mavlink_listener():
     global heartbeat_received, cached_home_position, cached_statustext_messages, cached_heartbeat, cached_vehicle_params
     global detected_firmware, detected_fc_hardware, last_version_req_time, connection, MAVLINK_URL, MAVLINK_DEVICE, is_network_sitl
+    global banner_sent_for_conn, hw_identity_retry_count
     print(f"Waiting for MAVLink heartbeat on {MAVLINK_URL}...")
 
     last_auto_scan_time = 0
@@ -791,6 +784,8 @@ async def mavlink_listener():
                         is_network_sitl = True
                         detected_fc_hardware = "SITL"
                         heartbeat_received = False
+                        banner_sent_for_conn = False
+                        hw_identity_retry_count = 0
                     except Exception as e:
                         print(f"[MAVLink Auto-Discovery] Error connecting to tcp:127.0.0.1:{found_port}: {e}")
 
@@ -808,6 +803,8 @@ async def mavlink_listener():
                             is_network_sitl = True
                             detected_fc_hardware = "SITL"
                             heartbeat_received = False
+                            banner_sent_for_conn = False
+                            hw_identity_retry_count = 0
                             break
                         except Exception:
                             pass
@@ -917,8 +914,9 @@ async def mavlink_listener():
                                 await c.send(stat_payload)
                             except Exception:
                                 pass
-                    # Request Autopilot Version & Capabilities (Multi-pronged queries)
-                    send_hardware_identity_queries(connection)
+                    # Request Autopilot Version & Banner (DO_SEND_BANNER sent at most once per connection)
+                    hw_identity_retry_count = 0
+                    send_hardware_identity_queries(connection, include_banner=True)
 
                     # Request data streams
                     connection.mav.request_data_stream_send(connection.target_system, connection.target_component, mavutil.mavlink.MAV_DATA_STREAM_EXTRA1, 30, 1) # ATTITUDE 30Hz
@@ -1028,12 +1026,13 @@ async def mavlink_listener():
                     # Trigger initial mission download from vehicle
                     mission_handler.start_fetch()
                 else:
-                    # Periodically re-query Autopilot Version and Hardware Board Banner if hardware identity is not yet fully resolved
+                    # Periodically re-query version/BRD_TYPE (without repeating DO_SEND_BANNER) up to 3 times if unresolved
                     UNRESOLVED_HARDWARE = ('Detecting...', 'Detecting FC...', 'Hardware FC', 'Unknown FC', 'UDP Mirror', 'Searching...')
-                    if detected_fc_hardware in UNRESOLVED_HARDWARE:
+                    if detected_fc_hardware in UNRESOLVED_HARDWARE and hw_identity_retry_count < 3:
                         now_t = time.time()
-                        if now_t - last_version_req_time > 2.0:
+                        if now_t - last_version_req_time > 4.0:
                             last_version_req_time = now_t
+                            hw_identity_retry_count += 1
                             if not is_network_sitl:
                                 env_board, env_reason = resolve_fc_hardware_environment(is_network_sitl=is_network_sitl)
                                 if env_board:
@@ -1052,7 +1051,7 @@ async def mavlink_listener():
                                                 asyncio.create_task(c.send(fc_json))
                                             except Exception:
                                                 pass
-                            send_hardware_identity_queries(connection)
+                            send_hardware_identity_queries(connection, include_banner=False)
 
             data = {"type": msg.get_type()}
             if msg.get_type() == 'HEARTBEAT':
