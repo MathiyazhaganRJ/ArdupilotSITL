@@ -41,15 +41,15 @@ To make the visualizer work seamlessly, `server.py` runs **two servers simultane
 
 ## Requirements & Installation
 
-Main branch for installation: [`feature/lxnav-hud`](https://github.com/MathiyazhaganRJ/ArdupilotSITL/tree/feature/lxnav-hud)
+Repository: [`main`](https://github.com/MathiyazhaganRJ/ArdupilotSITL)
 
 See the full step-by-step guide in [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md) for Windows, Linux, and macOS setup from virtual environment creation through launch.
 
 ### Quick Step-by-Step Setup
 
-1. **Clone the `feature/lxnav-hud` branch**:
+1. **Clone the repository**:
    ```bash
-   git clone -b feature/lxnav-hud https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
+   git clone https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
    cd ArdupilotSITL
    ```
 2. **Create and activate a virtual environment, then install dependencies**:

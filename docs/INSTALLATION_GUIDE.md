@@ -1,6 +1,6 @@
 # Installation Guide
 
-Branch: https://github.com/MathiyazhaganRJ/ArdupilotSITL/tree/feature/lxnav-hud
+Repository: https://github.com/MathiyazhaganRJ/ArdupilotSITL (`main`)
 
 Requires **Python 3.10+** and **Git**.
 
@@ -10,7 +10,7 @@ Requires **Python 3.10+** and **Git**.
 
 1. **Clone the repository**
    ```powershell
-   git clone -b feature/lxnav-hud https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
+   git clone https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
    cd ArdupilotSITL
    ```
 
@@ -38,7 +38,7 @@ Requires **Python 3.10+** and **Git**.
 
 1. **Clone the repository**
    ```bash
-   git clone -b feature/lxnav-hud https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
+   git clone https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
    cd ArdupilotSITL
    ```
 
@@ -76,7 +76,7 @@ Requires **Python 3.10+** and **Git**.
 
 1. **Clone the repository**
    ```bash
-   git clone -b feature/lxnav-hud https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
+   git clone https://github.com/MathiyazhaganRJ/ArdupilotSITL.git
    cd ArdupilotSITL
    ```
 
