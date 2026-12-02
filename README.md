@@ -13,6 +13,7 @@ ArdupilotSITL/
 ├── server/
 │   └── server.py                # MAVLink → WebSocket bridge (Python)
 ├── docs/                        # Documentation and guides
+│   ├── INSTALLATION_GUIDE.md    # Fresh-system installation & CLI setup guide
 │   ├── MAVLINK_CONNECTIONS_GUIDE.md # Terminal & network connections guide (Serial, UDP, MAVProxy, SITL)
 │   ├── GIT_WORKFLOW_GUIDE.md    # Multi-OS Git branch & sync guide
 │   ├── JSBSIM_GUIDE.md
@@ -39,6 +40,8 @@ To make the visualizer work seamlessly, `server.py` runs **two servers simultane
 4. Watch your aircraft fly live in 3D!
 
 ## Requirements & Installation
+
+For step-by-step Windows, Ubuntu/Debian/WSL, and macOS setup instructions, virtual environments, CLI flags, and troubleshooting, see [docs/INSTALLATION_GUIDE.md](docs/INSTALLATION_GUIDE.md).
 
 ### Python Packages (All Platforms)
 
