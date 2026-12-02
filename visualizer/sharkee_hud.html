@@ -4498,7 +4498,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
             </svg>
         </button>
-        <button class="toolbar-btn" id="btn-toggle-messages" title="Toggle Autopilot Messages Log (Hotkey 'M')">
+        <button class="toolbar-btn" id="btn-toggle-messages" title="Toggle Flight Messages (Hotkey 'M')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
@@ -6109,12 +6109,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             const shouldOpen = !isVisible;
             uiPanel.style.display = shouldOpen ? 'block' : 'none';
             if (btnToggleUi) btnToggleUi.classList.toggle('active', shouldOpen);
-            if (!shouldOpen && btnToggleMessages) {
-                btnToggleMessages.classList.remove('active');
-            }
-            if (shouldOpen && tabMessages && tabMessages.classList.contains('active') && btnToggleMessages) {
-                btnToggleMessages.classList.add('active');
-            }
             if (comp && !comp.dataset.userDragged) {
                 comp.style.left = shouldOpen ? '345px' : '20px';
             }
@@ -6257,10 +6251,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (viewAirspace) viewAirspace.style.display = isAirspace ? 'block' : 'none';
             if (viewMessages) viewMessages.style.display = isMessages ? 'block' : 'none';
 
-            if (btnToggleMessages) {
-                btnToggleMessages.classList.toggle('active', isMessages);
-            }
-
             if (btnOfflineMapHdr) {
                 btnOfflineMapHdr.style.color = isAirspace ? 'var(--accent)' : '';
                 btnOfflineMapHdr.style.borderColor = isAirspace ? 'var(--accent)' : '';
@@ -6268,9 +6258,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (btnMessagesHdr) {
                 btnMessagesHdr.style.color = isMessages ? 'var(--accent)' : '';
                 btnMessagesHdr.style.borderColor = isMessages ? 'var(--accent)' : '';
-            }
-            if (btnToggleMessages) {
-                btnToggleMessages.classList.toggle('active', isMessages);
             }
 
             if (isMessages) {
@@ -6581,29 +6568,7 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
 
         function toggleMessagesTab() {
-            const uiPanel = document.getElementById('ui-panel');
-            const comp = document.getElementById('compass-widget');
-            const isPanelVisible = uiPanel && (uiPanel.style.display !== 'none' && window.getComputedStyle(uiPanel).display !== 'none');
-            const isMsgActive = tabMessages && tabMessages.classList.contains('active');
-
-            if (isPanelVisible && isMsgActive) {
-                // Toggling the top message icon when messages is already active CLOSES the panel
-                uiPanel.style.display = 'none';
-                if (btnToggleUi) btnToggleUi.classList.remove('active');
-                if (btnToggleMessages) btnToggleMessages.classList.remove('active');
-                if (comp && !comp.dataset.userDragged) {
-                    comp.style.left = '20px';
-                }
-            } else {
-                // Open panel and switch to messages tab
-                if (uiPanel) uiPanel.style.display = 'block';
-                if (btnToggleUi) btnToggleUi.classList.add('active');
-                if (btnToggleMessages) btnToggleMessages.classList.add('active');
-                if (comp && !comp.dataset.userDragged) {
-                    comp.style.left = '345px';
-                }
-                switchPanelTab('messages');
-            }
+            toggleMessagesDrawer();
         }
 
         if (btnMessagesHdr) {
@@ -6612,17 +6577,14 @@ body:not(.dark-mode) .msg-toast-ticker {
                 switchPanelTab(isMsgActive ? 'telemetry' : 'messages');
             };
         }
-        if (btnToggleMessages) btnToggleMessages.onclick = toggleMessagesTab;
+        if (btnToggleMessages) btnToggleMessages.onclick = toggleMessagesDrawer;
 
         function openMessagesTabFromToast() {
             dismissToastTicker();
-            const uiPanel = document.getElementById('ui-panel');
-            if (uiPanel && uiPanel.style.display === 'none') {
-                uiPanel.style.display = 'block';
-                const btnToggleUi = document.getElementById('btn-toggle-ui');
-                if (btnToggleUi) btnToggleUi.classList.add('active');
+            const drawer = document.getElementById('messages-drawer');
+            if (drawer && getComputedStyle(drawer).display === 'none') {
+                toggleMessagesDrawer();
             }
-            switchPanelTab('messages');
         }
 
         // System & Autopilot Message Console Implementation
@@ -7087,8 +7049,15 @@ body:not(.dark-mode) .msg-toast-ticker {
             const drawer = document.getElementById('messages-drawer');
             if (!drawer) return;
             const isOpen = getComputedStyle(drawer).display !== 'none';
-            drawer.style.display = isOpen ? 'none' : 'flex';
-            if (!isOpen) {
+            const shouldOpen = !isOpen;
+            drawer.style.display = shouldOpen ? 'flex' : 'none';
+            if (btnToggleMessages) {
+                btnToggleMessages.classList.toggle('active', shouldOpen);
+            }
+            if (shouldOpen) {
+                unreadMessageCount = 0;
+                if (toolbarMsgDot) toolbarMsgDot.style.display = 'none';
+                if (typeof dismissToastTicker === 'function') dismissToastTicker();
                 renderDrawerMessagesList();
             }
         }
