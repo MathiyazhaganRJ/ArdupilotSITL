@@ -616,6 +616,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             background: rgba(34, 197, 94, 0.14);
             color: var(--accent);
             border: 1px solid rgba(34, 197, 94, 0.32);
+            white-space: nowrap;
         }
 
         .status-catalog-box {
@@ -643,7 +644,7 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
 
         .status-catalog-list {
-            max-height: 195px;
+            max-height: 265px;
             overflow-y: auto;
             overflow-x: hidden;
             padding: 4px;
@@ -651,6 +652,29 @@ body:not(.dark-mode) .msg-toast-ticker {
             flex-direction: column;
             gap: 3px;
             font-family: var(--font-mono);
+        }
+
+        .status-collapsed-hint {
+            margin-top: 7px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            border: 1px dashed var(--border-color);
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-secondary);
+            font-size: 9.5px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.14s ease, border-color 0.14s ease;
+        }
+
+        .status-collapsed-hint:hover {
+            background: rgba(34, 197, 94, 0.08);
+            border-color: rgba(34, 197, 94, 0.35);
+            color: var(--text-primary);
+        }
+
+        body:not(.dark-mode) .status-collapsed-hint {
+            background: rgba(0, 0, 0, 0.02);
         }
 
         .status-catalog-list::-webkit-scrollbar {
@@ -5298,8 +5322,8 @@ body:not(.dark-mode) .msg-toast-ticker {
                         <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
                         <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line>
                     </svg>
-                    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.05em;">STATUS CHIPS</span>
-                    <span id="status-known-count" class="status-count-pill">0 KEYS</span>
+                    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.05em; white-space: nowrap;">STATUS</span>
+                    <span id="status-known-count" class="status-count-pill">0 / 0 LIVE</span>
                 </div>
                 <div style="display: flex; gap: 4px; align-items: center;">
                     <button id="btn-browse-all-status" class="msg-action-btn" title="Expand or collapse all status parameters">
@@ -5322,13 +5346,19 @@ body:not(.dark-mode) .msg-toast-ticker {
             <div id="status-catalog-box" class="status-catalog-box">
                 <div class="status-catalog-hdr">
                     <span id="status-catalog-title">MATCHING PARAMETERS</span>
-                    <span id="status-catalog-count">0</span>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <button id="btn-status-live-only" type="button" class="msg-action-btn" style="padding: 1px 5px; font-size: 8.5px;" title="Show only parameters receiving live telemetry">Live Only</button>
+                        <span id="status-catalog-count">0</span>
+                    </div>
                 </div>
                 <div id="status-catalog-list" class="status-catalog-list"></div>
             </div>
 
             <!-- Pinned Status Chips Grid -->
             <div id="status-pinned-grid" class="status-pinned-grid"></div>
+            <div id="status-collapsed-hint" class="status-collapsed-hint" title="Click to browse all live status parameters">
+                Catalog collapsed — search above or click Browse
+            </div>
         </div>
 
     </div>
@@ -6959,21 +6989,42 @@ body:not(.dark-mode) .msg-toast-ticker {
             'battery_cell5', 'battery_cell6', 'battery_cell7', 'battery_cell8',
             'battery_cell9', 'battery_cell10', 'battery_cell11', 'battery_cell12',
             'battery_cell13', 'battery_cell14',
-            'battery_current', 'battery_kmleft', 'battery_mahperkm', 'battery_remaining',
-            'battery_temp', 'battery_usedmah', 'battery_voltage', 'boardvoltage',
+            'battery_current', 'battery_current2', 'battery_kmleft', 'battery_mahperkm',
+            'battery_remaining', 'battery_remaining2', 'battery_remainmin',
+            'battery_temp', 'battery_temp2', 'battery_usedmah', 'battery_usedmah2',
+            'battery_voltage', 'battery_voltage2', 'boardvoltage',
+            'ahrs_accel_weight', 'ahrs_error_rp', 'ahrs_error_yaw',
+            'ahrs_omegaIx', 'ahrs_omegaIy', 'ahrs_omegaIz', 'ahrs_renorm_val',
+            'ahrs3_alt', 'ahrs3_lat', 'ahrs3_lng', 'ahrs3_pitch', 'ahrs3_roll', 'ahrs3_yaw',
             'ch1in', 'ch2in', 'ch3in', 'ch4in', 'ch5in', 'ch6in', 'ch7in', 'ch8in',
             'ch9in', 'ch10in', 'ch11in', 'ch12in', 'ch13in', 'ch14in', 'ch15in', 'ch16in',
             'ch1out', 'ch2out', 'ch3out', 'ch4out', 'ch5out', 'ch6out', 'ch7out', 'ch8out',
             'ch9out', 'ch10out', 'ch11out', 'ch12out', 'ch13out', 'ch14out', 'ch15out', 'ch16out',
-            'climbrate', 'DistToMAV', 'ekf_aspd_var', 'ekf_comp_var', 'ekf_flags',
+            'ch1percent', 'ch2percent', 'ch3percent', 'ch4percent',
+            'ch5percent', 'ch6percent', 'ch7percent', 'ch8percent',
+            'chancount', 'climbrate', 'cpu_load', 'DistToMAV', 'drop_rate_comm',
+            'ekf_aspd_var', 'ekf_comp_var', 'ekf_flags',
             'ekf_glitch', 'ekf_horiz_acc', 'ekf_innov', 'ekf_pos_abs',
-            'ekf_pos_h_var', 'ekf_pos_v_var', 'ekf_vel_var', 'ekf_vert_acc',
-            'gpshdop', 'gpsstatus', 'groundspeed', 'gx', 'gy', 'gz',
-            'heading', 'lat', 'lng', 'mode',
-            'nav_bearing', 'nav_pitch', 'nav_roll', 'pitch', 'pos_e', 'pos_n', 'pos_u',
-            'rc_rssi', 'roll', 'satcount', 'servo_voltage', 'SSA', 'throttle',
+            'ekf_pos_h_var', 'ekf_pos_v_var', 'ekf_vel_var', 'ekf_vert_acc', 'errors_comm',
+            'fence_breach_count', 'fence_breach_status', 'fence_breach_type',
+            'gps_alt', 'gps_alt2', 'gps_cog', 'gps_vel',
+            'gpshdop', 'gpshdop2', 'gpsstatus', 'gpsstatus2', 'gpsvdop',
+            'groundspeed', 'gx', 'gy', 'gz', 'gx2', 'gy2', 'gz2', 'gx3', 'gy3', 'gz3',
+            'h_acc', 'heading', 'home_alt', 'home_lat', 'home_lng', 'hw_i2cerr', 'hw_vcc',
+            'imu_temp', 'lat', 'lat2', 'lng', 'lng2',
+            'meminfo_brkval', 'meminfo_freemem', 'mode',
+            'mx', 'my', 'mz', 'mx2', 'my2', 'mz2', 'mx3', 'my3', 'mz3',
+            'nav_bearing', 'nav_pitch', 'nav_roll', 'pitch', 'pitchspeed',
+            'pos_e', 'pos_n', 'pos_u', 'power_flags', 'press_abs', 'press_abs2',
+            'press_diff', 'press_diff2', 'radio_fixed', 'radio_noise', 'radio_remnoise',
+            'radio_remrssi', 'radio_rssi', 'radio_rxerrors', 'radio_txbuf',
+            'rangefinder_volt', 'rc_rssi', 'rngfnd_dist', 'roll', 'rollspeed',
+            'rpm1', 'rpm2', 'satcount', 'satcount2', 'servo_voltage',
+            'sim_lat', 'sim_lng', 'sonar_range', 'SSA',
+            'temperature', 'temperature2', 'ter_alt', 'ter_curalt', 'ter_loaded', 'ter_pending', 'ter_spacing',
+            'throttle', 'time_boot_ms', 'time_unix_usec', 'v_acc',
             'vibe_x', 'vibe_y', 'vibe_z', 'clip0', 'clip1', 'clip2',
-            'wind_dir', 'wind_vel', 'wp_dist', 'xtrack_error', 'yaw'
+            'wind_dir', 'wind_vel', 'wind_z', 'wp_dist', 'wpno', 'xtrack_error', 'yaw', 'yawspeed'
         ];
 
         const liveStatusValues = Object.create(null);
@@ -6997,6 +7048,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         let pinnedStatusKeys = loadPinnedStatusKeys();
         let isBrowseAllStatus = false;
+        let isStatusLiveOnly = false;
         let statusSearchQuery = '';
         let statusCatalogKeysDirty = true;
         let statusRenderScheduled = false;
@@ -7021,6 +7073,15 @@ body:not(.dark-mode) .msg-toast-ticker {
                 return val.toFixed(5).replace(/\.?0+$/, '');
             }
             return String(val);
+        }
+
+        function countLiveStatusKeys(keys) {
+            let n = 0;
+            for (const k of keys) {
+                const v = liveStatusValues[k];
+                if (v !== undefined && v !== null) n++;
+            }
+            return n;
         }
 
         function refreshVisibleStatusValuesOnly() {
@@ -7049,10 +7110,24 @@ body:not(.dark-mode) .msg-toast-ticker {
         function renderStatusChipsTab(rebuildStructure = false) {
             const viewEl = document.getElementById('panel-view-status');
             if (!viewEl) return;
-            const allKeys = Object.keys(liveStatusValues).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+            const allKeys = Object.keys(liveStatusValues).sort((a, b) => {
+                const aLive = liveStatusValues[a] !== undefined && liveStatusValues[a] !== null;
+                const bLive = liveStatusValues[b] !== undefined && liveStatusValues[b] !== null;
+                if (aLive !== bLive) return aLive ? -1 : 1;
+                return a.toLowerCase().localeCompare(b.toLowerCase());
+            });
+            const liveCount = countLiveStatusKeys(allKeys);
             const knownBadge = document.getElementById('status-known-count');
             if (knownBadge) {
-                knownBadge.textContent = `${pinnedStatusKeys.length}/${allKeys.length}`;
+                knownBadge.textContent = `${pinnedStatusKeys.length} / ${liveCount} LIVE`;
+            }
+            const collapsedHint = document.getElementById('status-collapsed-hint');
+            if (collapsedHint) {
+                const showHint = !statusSearchQuery && !isBrowseAllStatus;
+                collapsedHint.style.display = showHint ? 'block' : 'none';
+                if (showHint) {
+                    collapsedHint.textContent = `${liveCount} live (${allKeys.length} total) — search above or click Browse to pin`;
+                }
             }
 
             if (!rebuildStructure && !statusCatalogKeysDirty) {
@@ -7075,11 +7150,14 @@ body:not(.dark-mode) .msg-toast-ticker {
                     catBox.style.display = 'none';
                     catList.innerHTML = '';
                 } else {
-                    const matched = statusSearchQuery
+                    let matched = statusSearchQuery
                         ? allKeys.filter(k => k.toLowerCase().includes(statusSearchQuery))
                         : allKeys;
+                    if (isStatusLiveOnly) {
+                        matched = matched.filter(k => liveStatusValues[k] !== undefined && liveStatusValues[k] !== null);
+                    }
                     catBox.style.display = 'flex';
-                    if (catTitle) catTitle.textContent = statusSearchQuery ? 'MATCHING STATUS PARAMETERS' : 'ALL STATUS PARAMETERS';
+                    if (catTitle) catTitle.textContent = statusSearchQuery ? 'MATCHING PARAMETERS' : 'STATUS PARAMETERS';
                     if (catCount) catCount.textContent = `${matched.length}`;
                     catList.innerHTML = '';
 
@@ -7183,10 +7261,13 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         function updateStatusValues(patchObj) {
             if (!patchObj || typeof patchObj !== 'object') return;
+            let liveTransitions = false;
             for (const [k, v] of Object.entries(patchObj)) {
-                if (v === undefined) continue;
-                if (!(k in liveStatusValues)) {
+                if (v === undefined || v === null) continue;
+                const prev = liveStatusValues[k];
+                if (!(k in liveStatusValues) || prev === undefined || prev === null) {
                     statusCatalogKeysDirty = true;
+                    liveTransitions = true;
                 }
                 liveStatusValues[k] = v;
             }
@@ -7196,13 +7277,13 @@ body:not(.dark-mode) .msg-toast-ticker {
                     statusRenderScheduled = false;
                     const viewEl = document.getElementById('panel-view-status');
                     if (viewEl && viewEl.style.display !== 'none') {
-                        if (statusCatalogKeysDirty && (statusSearchQuery || isBrowseAllStatus)) {
+                        if (liveTransitions) {
                             renderStatusChipsTab(true);
                         } else {
                             refreshVisibleStatusValuesOnly();
                         }
                     }
-                }, 100);
+                }, 150);
             }
         }
 
@@ -7223,6 +7304,10 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         function ingestMavlinkStatus(data) {
             if (!data || !data.type) return;
+            if (data.type === 'STATUS_SNAPSHOT' && data.status && typeof data.status === 'object') {
+                updateStatusValues(data.status);
+                return;
+            }
             const p = {};
             switch (data.type) {
                 case 'HEARTBEAT':
@@ -7445,6 +7530,24 @@ body:not(.dark-mode) .msg-toast-ticker {
                 isBrowseAllStatus = !isBrowseAllStatus;
                 btnBrowseAllStatus.classList.toggle('active', isBrowseAllStatus);
                 renderStatusChipsTab(true);
+            };
+        }
+        const btnStatusLiveOnly = document.getElementById('btn-status-live-only');
+        if (btnStatusLiveOnly) {
+            btnStatusLiveOnly.onclick = () => {
+                isStatusLiveOnly = !isStatusLiveOnly;
+                btnStatusLiveOnly.classList.toggle('active', isStatusLiveOnly);
+                renderStatusChipsTab(true);
+            };
+        }
+        const statusCollapsedHintEl = document.getElementById('status-collapsed-hint');
+        if (statusCollapsedHintEl) {
+            statusCollapsedHintEl.onclick = () => {
+                if (!isBrowseAllStatus) {
+                    isBrowseAllStatus = true;
+                    if (btnBrowseAllStatus) btnBrowseAllStatus.classList.add('active');
+                    renderStatusChipsTab(true);
+                }
             };
         }
         if (btnClearStatusPins) {
