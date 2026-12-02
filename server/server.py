@@ -8,15 +8,51 @@ import socketserver
 import os
 import re
 import shutil
-import webview
+import socket
+import subprocess
 import urllib.request
 import math
 import concurrent.futures
 import sys
 import io
 import logging
-from PIL import Image
+try:
+    import webview
+except ImportError:
+    webview = None
+try:
+    from PIL import Image
+    _has_pil = True
+except ImportError:
+    Image = None
+    _has_pil = False
 from pymavlink import mavutil
+
+SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.abspath(os.path.join(SERVER_DIR, '..'))
+VIS_DIR = os.path.join(ROOT_DIR, 'visualizer')
+HTTP_PORT = 8000
+WS_PORT = 8766
+
+def get_app_icon_path():
+    candidates = (
+        [os.path.join(ROOT_DIR, 'app_icon.ico'), os.path.join(VIS_DIR, 'favicon.ico'), os.path.join(ROOT_DIR, 'app_icon.png')]
+        if sys.platform.startswith('win')
+        else [os.path.join(ROOT_DIR, 'app_icon.png'), os.path.join(VIS_DIR, 'app_icon.png'), os.path.join(ROOT_DIR, 'app_icon.ico')]
+    )
+    for cand in candidates:
+        if os.path.exists(cand):
+            return cand
+    return None
+
+def build_visualizer_url(page='sharkee_hud.html'):
+    base = f"http://127.0.0.1:{HTTP_PORT}/{page}"
+    return f"{base}?ws_port={WS_PORT}" if WS_PORT != 8766 else base
+
+def _is_port_unavailable_error(err):
+    err_no = getattr(err, 'errno', None)
+    win_err = getattr(err, 'winerror', None)
+    return err_no in (10048, 98, 13, 10013) or win_err in (10048, 10013)
 
 def sanitize_json(obj):
     if isinstance(obj, float):
@@ -402,7 +438,7 @@ class MissionHandler:
         self.target_component = 1
         self._just_finished_fetch_time = 0
         self._last_out_of_sync_fetch = 0
-        self.cache_file = os.path.abspath(os.path.join(os.path.dirname(__file__), 'waypoints_cache.json'))
+        self.cache_file = os.path.abspath(os.path.join(SERVER_DIR, 'waypoints_cache.json'))
         try:
             if os.path.exists(self.cache_file):
                 with open(self.cache_file, 'r', encoding='utf-8') as cf:
@@ -2151,7 +2187,7 @@ async def ws_handler(websocket, path=None):
     finally:
         clients.discard(websocket)
 
-tile_cache_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'tile_cache'))
+tile_cache_dir = os.path.abspath(os.path.join(ROOT_DIR, 'tile_cache'))
 os.makedirs(tile_cache_dir, exist_ok=True)
 dem_cache_dir = os.path.abspath(os.path.join(tile_cache_dir, 'dem'))
 os.makedirs(dem_cache_dir, exist_ok=True)
@@ -2598,10 +2634,10 @@ def find_or_synthesize_tile(z, x, y, provider='esri', preset='default', mode='au
         for sdir in search_dirs:
             for suff in (candidate_suffixes if mode != 'offline' else ['_esri.jpg', '_google.jpg', '_google_hybrid.jpg', '.jpg']):
                 p_cand = os.path.join(sdir, f"{pz}_{px}_{py}{suff}")
-                if os.path.exists(p_cand) and os.path.getsize(p_cand) > 100:
+                if os.path.exists(p_cand) and os.path.getsize(p_cand) > 100 and _has_pil:
                     parent_file = p_cand
                     break
-            if parent_file:
+            if parent_file and _has_pil:
                 break
 
         if not parent_file and mode != 'offline' and check_internet_reachability() and pz >= 12:
@@ -2615,7 +2651,7 @@ def find_or_synthesize_tile(z, x, y, provider='esri', preset='default', mode='au
                 except Exception:
                     pass
 
-        if parent_file:
+        if parent_file and _has_pil:
             try:
                 p_img = Image.open(parent_file)
                 sub_span = 1 << dz
@@ -2663,9 +2699,9 @@ def find_or_synthesize_tile(z, x, y, provider='esri', preset='default', mode='au
                 if os.path.exists(c_cand) and os.path.getsize(c_cand) > 100:
                     child_file = c_cand
                     break
-            if child_file:
+            if child_file and _has_pil:
                 break
-        if child_file:
+        if child_file and _has_pil:
             try:
                 c_img = Image.open(child_file)
                 resized = c_img.resize((256, 256), Image.Resampling.BILINEAR)
@@ -2724,7 +2760,7 @@ def find_or_synthesize_dem(z, x, y, mode='auto'):
                         pf.write(p_b)
             except Exception:
                 pass
-        if os.path.exists(p_cand) and os.path.getsize(p_cand) > 100:
+        if os.path.exists(p_cand) and os.path.getsize(p_cand) > 100 and _has_pil:
             try:
                 p_img = Image.open(p_cand)
                 sub_span = 1 << dz
@@ -2758,14 +2794,16 @@ def find_or_synthesize_dem(z, x, y, mode='auto'):
     # 4. Universal flat 0m sea-level Terrarium tile fallback (RGB 128, 0, 0 -> 0.0m MSL)
     # Guarantees DEM requests never 404 in memory, but NEVER writes flat synthetic fallback to disk
     # so disk cache is never poisoned and real elevation can load on subsequent requests.
-    try:
-        flat_dem = Image.new('RGB', (256, 256), color=(128, 0, 0))
-        out_io = io.BytesIO()
-        flat_dem.save(out_io, format='PNG')
-        flat_bytes = out_io.getvalue()
-        return flat_bytes, 'image/png'
-    except Exception:
-        return b'', 'image/png'
+    if _has_pil:
+        try:
+            flat_dem = Image.new('RGB', (256, 256), color=(128, 0, 0))
+            out_io = io.BytesIO()
+            flat_dem.save(out_io, format='PNG')
+            flat_bytes = out_io.getvalue()
+            return flat_bytes, 'image/png'
+        except Exception:
+            return b'', 'image/png'
+    return b'', 'image/png'
 
 class RobustThreadingHTTPServer(http.server.ThreadingHTTPServer):
     daemon_threads = True
@@ -2778,9 +2816,11 @@ class RobustThreadingHTTPServer(http.server.ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 def start_http_server():
-    vis_dir = os.path.join(os.path.dirname(__file__), '..', 'visualizer')
-    os.chdir(vis_dir)
+    global HTTP_PORT
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args, directory=None, **kwargs):
+            super().__init__(*args, directory=directory or VIS_DIR, **kwargs)
+
         def end_headers(self):
             try:
                 if not getattr(self, '_is_tile', False):
@@ -3252,38 +3292,66 @@ def start_http_server():
 
         def log_message(self, format, *args): pass
     
-    try:
-        # Use ThreadingHTTPServer so a single browser's Keep-Alive doesn't block other connections
-        with RobustThreadingHTTPServer(("0.0.0.0", 8000), QuietHandler) as httpd:
+    httpd = None
+    last_err = None
+    base_port = int(HTTP_PORT)
+    for candidate_port in range(base_port, base_port + 11):
+        try:
+            # Use ThreadingHTTPServer so a single browser's Keep-Alive doesn't block other connections
+            httpd = RobustThreadingHTTPServer(("0.0.0.0", candidate_port), QuietHandler)
+            HTTP_PORT = candidate_port
+            break
+        except OSError as e:
+            last_err = e
+            if _is_port_unavailable_error(e):
+                continue
             http_server_ready_event.set()
-            print("HTTP Web Server with Offline Tile Cache started on port 8000")
-            httpd.serve_forever()
-    except OSError as e:
-        http_server_ready_event.set()
-        if getattr(e, 'errno', None) in (10048, 98):
-            print("[Notice] HTTP Port 8000 is already in use by an active server.")
-        else:
             raise
 
+    if httpd is None:
+        http_server_ready_event.set()
+        print(f"[Notice] No free HTTP port found in range {base_port}-{base_port + 10}: {last_err}")
+        return
+
+    with httpd:
+        http_server_ready_event.set()
+        print(f"HTTP Web Server with Offline Tile Cache started on port {HTTP_PORT} (serving {VIS_DIR})")
+        httpd.serve_forever()
+
 async def main():
+    global WS_PORT
     # Start the HTTP server in the background
     threading.Thread(target=start_http_server, daemon=True).start()
 
-    try:
-        server = await websockets.serve(ws_handler, "0.0.0.0", 8766)
+    server = None
+    last_err = None
+    base_ws = int(WS_PORT)
+    for candidate_ws in range(base_ws, base_ws + 11):
+        try:
+            server = await websockets.serve(ws_handler, "0.0.0.0", candidate_ws)
+            WS_PORT = candidate_ws
+            break
+        except OSError as e:
+            last_err = e
+            if _is_port_unavailable_error(e):
+                continue
+            ws_server_ready_event.set()
+            raise
+
+    if server is None:
         ws_server_ready_event.set()
-        print("WebSocket Server started on port 8766")
-        await asyncio.gather(server.wait_closed(), mavlink_listener())
-    except OSError as e:
-        ws_server_ready_event.set()
-        if getattr(e, 'errno', None) in (10048, 98):
+        if _is_port_unavailable_error(last_err):
             print("\n" + "="*65)
-            print(" [!] ERROR: Port 8766 is already in use by another Python instance.")
-            print(" An existing server.py process is already running.")
-            print(" To free the port, run in PowerShell:")
-            print("   Get-Process python | Stop-Process -Force")
+            print(f" [!] ERROR: No free WebSocket port in range {base_ws}-{base_ws + 10}.")
+            print(" An existing server.py process may already be running.")
             print("="*65 + "\n")
-        raise
+        if last_err:
+            raise last_err
+        return
+
+    ws_server_ready_event.set()
+    print(f"WebSocket Server started on port {WS_PORT}")
+    await asyncio.gather(server.wait_closed(), mavlink_listener())
 
 def start_asyncio_loop():
     # Set up a resilient event loop that automatically recovers if connection is interrupted
@@ -3293,8 +3361,8 @@ def start_asyncio_loop():
             asyncio.set_event_loop(loop)
             loop.run_until_complete(main())
         except OSError as e:
-            if getattr(e, 'errno', None) in (10048, 98):
-                # Another server.py instance is already bound on port 8766; release any auto-opened MAVLink link and exit loop
+            if _is_port_unavailable_error(e):
+                # Another server.py instance owns the port range; release any auto-opened MAVLink link and exit loop
                 try:
                     if connection:
                         connection.close()
@@ -3309,24 +3377,54 @@ def start_asyncio_loop():
 
 class Api:
     def open_cesium(self):
-        webview.create_window(
-            'Cesium 3D Terrain Map', 
-            'http://127.0.0.1:8000/cesium.html', 
-            width=1280, 
-            height=720,
-            background_color='#000000'
-        )
+        cesium_url = build_visualizer_url('cesium.html')
+        if webview is not None:
+            webview.create_window(
+                'Cesium 3D Terrain Map',
+                cesium_url,
+                width=1280,
+                height=720,
+                background_color='#000000'
+            )
+        else:
+            open_browser(cesium_url)
 
-def open_browser(url):
+def _find_chromium_app_binary():
+    candidates = [
+        'msedge', 'google-chrome', 'chromium', 'chromium-browser', 'chrome'
+    ]
+    for cmd in candidates:
+        found = shutil.which(cmd)
+        if found:
+            return found
+    if sys.platform.startswith('win'):
+        win_paths = [
+            os.path.join(os.environ.get('PROGRAMFILES(X86)', r'C:\Program Files (x86)'), 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+            os.path.join(os.environ.get('PROGRAMFILES', r'C:\Program Files'), 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+            os.path.join(os.environ.get('PROGRAMFILES', r'C:\Program Files'), 'Google', 'Chrome', 'Application', 'chrome.exe'),
+            os.path.join(os.environ.get('PROGRAMFILES(X86)', r'C:\Program Files (x86)'), 'Google', 'Chrome', 'Application', 'chrome.exe'),
+            os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Google', 'Chrome', 'Application', 'chrome.exe'),
+        ]
+        for wp in win_paths:
+            if wp and os.path.isfile(wp):
+                return wp
+    elif sys.platform == 'darwin':
+        mac_paths = [
+            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+            '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+        ]
+        for mp in mac_paths:
+            if os.path.isfile(mp):
+                return mp
+    return None
+
+def open_browser(url, app_mode=True):
     import platform
-    import subprocess
-    import shutil
     import webbrowser
 
     # Check if running in Windows Subsystem for Linux (WSL)
     is_wsl = 'microsoft' in platform.uname().release.lower() or os.path.exists('/proc/sys/fs/binfmt_misc/WSLInterop')
     if is_wsl:
-        # Launch directly into the user's Windows default browser tab
         if shutil.which("cmd.exe"):
             try:
                 subprocess.Popen(["cmd.exe", "/c", "start", "", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -3346,7 +3444,16 @@ def open_browser(url):
             except Exception:
                 pass
 
-    # Standard browser launch for native Windows/macOS/Linux
+    if app_mode:
+        app_bin = _find_chromium_app_binary()
+        if app_bin:
+            try:
+                subprocess.Popen([app_bin, f"--app={url}", "--window-size=1280,720"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
+            except Exception:
+                pass
+
+    # Standard browser fallback for native Windows/macOS/Linux
     try:
         webbrowser.open(url)
     except Exception:
@@ -3356,13 +3463,18 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="ArduPilot SITL Telemetry & Visualizer Server")
-    parser.add_argument("--headless", "--no-gui", action="store_true", help="Run without native desktop window (headless mode for WSL/Linux)")
+    parser.add_argument("--headless", "--no-gui", action="store_true", help="Run without native desktop window (opens standalone app tab / browser)")
+    parser.add_argument("--http-port", type=int, default=8000, help="HTTP server base port (default: 8000)")
+    parser.add_argument("--ws-port", type=int, default=8766, help="WebSocket server base port (default: 8766)")
     parser.add_argument("--connect", "--mavlink", "-c", default=None, help="MAVLink target (e.g. tcp:127.0.0.1:5762, udpin:0.0.0.0:14550, COM3:115200)")
     parser.add_argument("--udp", "-u", default=None, help="Connect via UDP port or IP:PORT (e.g. 14550, 0.0.0.0:14550)")
     parser.add_argument("--com", default=None, help="Connect via serial COM port (e.g. COM3 or COM3:115200)")
     parser.add_argument("--baud", "-b", type=int, default=115200, help="Serial baud rate (default: 115200)")
     parser.add_argument("target", nargs="?", default=None, help="Optional positional MAVLink target (e.g. 14550, udpin:0.0.0.0:14550, COM3)")
     args, unknown = parser.parse_known_args()
+
+    HTTP_PORT = args.http_port
+    WS_PORT = args.ws_port
 
     # Ensure Windows taskbar displays the custom app icon instead of generic python.exe
     try:
@@ -3371,16 +3483,17 @@ if __name__ == "__main__":
     except Exception:
         pass
 
-    icon_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app_icon.ico')
-
+    icon_path = get_app_icon_path()
     api = Api()
 
     if args.headless:
         print("\n[Server] Running in Headless Server Mode (--headless).")
         def _deferred_open_browser():
-            http_server_ready_event.wait(timeout=3.0)
-            print("[Visualizer] Opening browser tab at: http://127.0.0.1:8000/sharkee_hud.html\n")
-            open_browser("http://127.0.0.1:8000/sharkee_hud.html")
+            http_server_ready_event.wait(timeout=4.0)
+            ws_server_ready_event.wait(timeout=4.0)
+            app_url = build_visualizer_url('sharkee_hud.html')
+            print(f"[Visualizer] Opening standalone app tab at: {app_url}\n")
+            open_browser(app_url, app_mode=True)
         threading.Thread(target=_deferred_open_browser, daemon=True).start()
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
@@ -3392,27 +3505,29 @@ if __name__ == "__main__":
         # 1. Start the asyncio background logic (MAVLink + WebSockets + HTTP server) in a separate thread
         server_thread = threading.Thread(target=start_asyncio_loop, daemon=True)
         server_thread.start()
-        
-        # Await HTTP Web Server (Port 8000) & WebSocket Telemetry Gateway (Port 8766) readiness
-        http_server_ready_event.wait(timeout=3.0)
-        ws_server_ready_event.wait(timeout=3.0)
 
-        # 2. Launch the native desktop window on the main thread (with fallback if GTK/QT unavailable in WSL)
+        # Await HTTP Web Server & WebSocket Telemetry Gateway readiness so final ports are known
+        http_server_ready_event.wait(timeout=4.0)
+        ws_server_ready_event.wait(timeout=4.0)
+        app_url = build_visualizer_url('sharkee_hud.html')
+
+        # 2. Launch native desktop window on main thread (falls back to standalone app tab if WebView unavailable)
         try:
+            if webview is None:
+                raise RuntimeError("pywebview is not installed")
             window = webview.create_window(
-                'Shark Hawk Digital Twin', 
-                'http://127.0.0.1:8000/sharkee_hud.html', 
+                'Shark Hawk Digital Twin',
+                app_url,
                 js_api=api,
-                width=1280, 
+                width=1280,
                 height=720,
                 background_color='#000000'
             )
-            webview.start(icon=icon_path if os.path.exists(icon_path) else None)
+            webview.start(icon=icon_path)
         except Exception as e:
             print(f"\n[Notice] Native GUI window could not be started: {e}")
-            print("[Server] Falling back to Headless Server Mode.")
-            print("[Visualizer] Opening in your browser tab at: http://127.0.0.1:8000/sharkee_hud.html\n")
-            open_browser("http://127.0.0.1:8000/sharkee_hud.html")
+            print(f"[Visualizer] Opening standalone app tab at: {app_url}\n")
+            open_browser(app_url, app_mode=True)
             try:
                 while server_thread.is_alive():
                     server_thread.join(timeout=1.0)

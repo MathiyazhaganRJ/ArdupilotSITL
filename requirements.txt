@@ -1,6 +1,9 @@
-pymavlink
-websockets
-pywebview
+pymavlink>=2.4.0
+websockets>=11.0
+pywebview>=5.0
+Pillow>=9.0.0
+pyserial>=3.5
+requests>=2.28.0
 
 # --- Ubuntu / Debian / WSL System Requirements ---
 # For native desktop window support on Linux, install:

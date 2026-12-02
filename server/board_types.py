@@ -765,11 +765,11 @@ def find_board_from_recent_tlogs(connected_usb_serials=None):
     Search recent telemetry logs (.tlog) recorded by MAVProxy or Mission Planner on the host machine.
     Immediately extracts the flight controller board name and boot banner without requiring a reboot.
     """
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
     candidate_dirs = [
         os.getcwd(),
+        repo_root,
         os.path.expanduser('~'),
-        r'C:\Users\KARSHAK_Tamal\Desktop\Git\ArdupilotSITL',
-        r'C:\Users\KARSHAK_Tamal\.gemini\antigravity-ide\scratch\ArdupilotLogViewer',
         os.path.join(os.path.expanduser('~'), 'Documents', 'Mission Planner', 'logs'),
     ]
     seen_files = set()

@@ -6396,8 +6396,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                     // If running in the Python Desktop App, tell Python to spawn a new native window
                     window.pywebview.api.open_cesium();
                 } else {
-                    // If running in a normal web browser, open a new tab
-                    window.open("cesium.html", "_blank");
+                    // If running in a normal web browser / app tab, propagate custom ws_port if used
+                    const qWsPort = new URLSearchParams(window.location.search).get('ws_port');
+                    window.open(qWsPort ? `cesium.html?ws_port=${encodeURIComponent(qWsPort)}` : "cesium.html", "_blank");
                 }
             };
         }
@@ -10804,11 +10805,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             const rx = pos.x + lastFlownNormal.x * halfW;
             const rz = pos.z + lastFlownNormal.y * halfW;
 
-            const vIdx = coveragePointCount * 2;
-            coverageVertices[vIdx * 3 + 0] = lx;
-            coverageVertices[vIdx * 3 + 1] = groundY;
-            coverageVertices[vIdx * 3 + 2] = lz;
-
             coverageVertices[(vIdx + 1) * 3 + 0] = rx;
             coverageVertices[(vIdx + 1) * 3 + 1] = groundY;
             coverageVertices[(vIdx + 1) * 3 + 2] = rz;
@@ -14743,8 +14739,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 wsReconnectTimer = null;
             }
             const wsHost = (window.location.hostname && window.location.hostname !== 'localhost') ? window.location.hostname : '127.0.0.1';
+            const wsPort = new URLSearchParams(window.location.search).get('ws_port') || '8766';
             try {
-                ws = new WebSocket(`ws://${wsHost}:8766`);
+                ws = new WebSocket(`ws://${wsHost}:${wsPort}`);
                 window.ws = ws;
             } catch (err) {
                 scheduleWsReconnect();

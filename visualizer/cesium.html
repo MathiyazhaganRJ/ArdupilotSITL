@@ -246,7 +246,9 @@
         // =======================================================
         // WEBSOCKET CONNECTION TO PYTHON SERVER
         // =======================================================
-        const ws = new WebSocket('ws://localhost:8766');
+        const _cesiumWsHost = (window.location.hostname && window.location.hostname !== 'localhost') ? window.location.hostname : '127.0.0.1';
+        const _cesiumWsPort = new URLSearchParams(window.location.search).get('ws_port') || '8766';
+        const ws = new WebSocket(`ws://${_cesiumWsHost}:${_cesiumWsPort}`);
 
         ws.onopen = () => {
             console.log("Connected to Python Telemetry Server!");
