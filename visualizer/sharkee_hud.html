@@ -496,6 +496,12 @@ body:not(.dark-mode) .msg-toast-ticker {
             background: var(--btn-hover);
         }
 
+        .msg-action-btn.active {
+            background: rgba(34, 197, 94, 0.18);
+            border-color: rgba(34, 197, 94, 0.45);
+            color: var(--accent);
+        }
+
         .msg-action-btn.close-btn {
             color: var(--danger);
             border-color: rgba(255, 59, 48, 0.3);
@@ -563,6 +569,12 @@ body:not(.dark-mode) .msg-toast-ticker {
             opacity: 0.7;
         }
 
+        body:not(.dark-mode) .msg-search-box input[type="text"] {
+            background: transparent;
+            border: none;
+            color: #0f172a;
+        }
+
         .messages-container {
             background: rgba(10, 12, 16, 0.65);
             border: 1px solid var(--border-color);
@@ -591,6 +603,262 @@ body:not(.dark-mode) .msg-toast-ticker {
         .messages-container::-webkit-scrollbar-thumb {
             background: rgba(255, 255, 255, 0.25);
             border-radius: 2px;
+        }
+
+        /* Live Status Values Chips & Collapsible Search Catalog */
+        .status-count-pill {
+            font-size: 9px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            padding: 1px 6px;
+            border-radius: 9999px;
+            background: rgba(34, 197, 94, 0.14);
+            color: var(--accent);
+            border: 1px solid rgba(34, 197, 94, 0.32);
+        }
+
+        .status-catalog-box {
+            display: none;
+            flex-direction: column;
+            background: rgba(10, 12, 16, 0.72);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .status-catalog-hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 8px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .status-catalog-list {
+            max-height: 195px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-family: var(--font-mono);
+        }
+
+        .status-catalog-list::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .status-catalog-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 2px;
+        }
+
+        .status-cat-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background 0.12s ease, border-color 0.12s ease;
+        }
+
+        .status-cat-row:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: var(--border-color);
+        }
+
+        .status-cat-row.is-pinned {
+            background: rgba(34, 197, 94, 0.09);
+            border-color: rgba(34, 197, 94, 0.28);
+        }
+
+        .status-cat-key {
+            flex: 1;
+            min-width: 0;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-cat-val {
+            font-size: 10px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-secondary);
+            max-width: 88px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: right;
+        }
+
+        .status-pin-btn {
+            flex-shrink: 0;
+            height: 18px;
+            padding: 0 6px;
+            border-radius: 4px;
+            font-size: 8.5px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            border: 1px solid var(--border-color);
+            background: var(--btn-bg);
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .status-cat-row.is-pinned .status-pin-btn {
+            background: rgba(34, 197, 94, 0.18);
+            border-color: rgba(34, 197, 94, 0.45);
+            color: #30d158;
+        }
+
+        .status-pinned-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            max-height: 360px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 1px;
+        }
+
+        .status-pinned-grid::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .status-pinned-grid::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.22);
+            border-radius: 2px;
+        }
+
+        .status-chip {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 6px 7px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            min-width: 0;
+            position: relative;
+            transition: border-color 0.14s ease, background 0.14s ease;
+        }
+
+        .status-chip:hover {
+            border-color: rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.065);
+        }
+
+        .status-chip-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        .status-chip-key {
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            letter-spacing: 0.2px;
+        }
+
+        .status-chip-remove {
+            width: 14px;
+            height: 14px;
+            padding: 0;
+            border: none;
+            border-radius: 3px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 11px;
+            line-height: 1;
+            cursor: pointer;
+            opacity: 0.55;
+            flex-shrink: 0;
+        }
+
+        .status-chip:hover .status-chip-remove {
+            opacity: 1;
+            color: #ff453a;
+            background: rgba(255, 69, 58, 0.14);
+        }
+
+        .status-chip-val {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-empty-pinned {
+            grid-column: 1 / -1;
+            padding: 18px 10px;
+            text-align: center;
+            font-size: 10px;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px dashed var(--border-color);
+            border-radius: 8px;
+        }
+
+        body:not(.dark-mode) .status-catalog-box {
+            background: rgba(244, 246, 249, 0.96);
+        }
+
+        body:not(.dark-mode) .status-cat-row {
+            background: rgba(0, 0, 0, 0.03);
+        }
+
+        body:not(.dark-mode) .status-cat-row:hover {
+            background: rgba(0, 0, 0, 0.06);
+        }
+
+        body:not(.dark-mode) .status-cat-row.is-pinned {
+            background: #ecfdf5;
+            border-color: #86efac;
+        }
+
+        body:not(.dark-mode) .status-cat-row.is-pinned .status-pin-btn {
+            background: #dcfce7;
+            border-color: #4ade80;
+            color: #15803d;
+        }
+
+        body:not(.dark-mode) .status-chip {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: #cbd5e1;
+        }
+
+        body:not(.dark-mode) .status-chip:hover {
+            background: #ffffff;
+            border-color: #94a3b8;
+        }
+
+        body:not(.dark-mode) .status-empty-pinned {
+            background: rgba(0, 0, 0, 0.025);
         }
 
         .msg-empty-notice {
@@ -4553,9 +4821,8 @@ body:not(.dark-mode) .msg-toast-ticker {
             <button id="tab-airspace" class="panel-nav-tab" title="Airspace & Offline Maps">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
             </button>
-            <button id="tab-messages" class="panel-nav-tab" title="Autopilot Messages Log (Hotkey 'M')" style="position: relative;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                <span id="tab-msg-count" class="tab-badge" style="display:none;">0</span>
+            <button id="tab-status" class="panel-nav-tab" title="Live Status Values (Search & Pin Chips)" style="position: relative;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
             </button>
         </div>
 
@@ -5021,55 +5288,47 @@ body:not(.dark-mode) .msg-toast-ticker {
             </div>
         </div>
 
-        <!-- Tab 3: Autopilot Live Messages Console -->
-        <div id="panel-view-messages" style="display: none;">
+        <!-- Tab 4: Live Mission-Planner Status Values & Pinned Chips -->
+        <div id="panel-view-status" style="display: none;">
             <div class="msg-header-bar">
                 <div style="display: flex; align-items: center; gap: 6px;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+                        <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+                        <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line>
                     </svg>
-                    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.05em;">SYSTEM CONSOLE</span>
+                    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.05em;">STATUS CHIPS</span>
+                    <span id="status-known-count" class="status-count-pill">0 KEYS</span>
                 </div>
-                <div style="display: flex; gap: 5px; align-items: center;">
-                    <button id="btn-clear-messages" class="msg-action-btn" title="Clear Message History">
+                <div style="display: flex; gap: 4px; align-items: center;">
+                    <button id="btn-browse-all-status" class="msg-action-btn" title="Expand or collapse all status parameters">
+                        Browse
+                    </button>
+                    <button id="btn-clear-status-pins" class="msg-action-btn" title="Unpin all status chips">
                         Clear
                     </button>
-                    <button id="btn-close-messages" class="msg-action-btn close-btn" title="Close Messages Tab (Esc / M)">
-                        Close
-                    </button>
                 </div>
             </div>
 
-            <!-- Filter chips -->
-            <div class="msg-filter-bar">
-                <button id="filter-all" class="msg-filter-btn active" onclick="setMessageFilter('all')">ALL</button>
-                <button id="filter-warn" class="msg-filter-btn" onclick="setMessageFilter('warn')">WARNINGS</button>
-                <button id="filter-info" class="msg-filter-btn" onclick="setMessageFilter('info')">INFO</button>
-            </div>
-            
-            <!-- Search bar -->
+            <!-- Search bar (catalog stays collapsed automatically when empty unless Browse is active) -->
             <div class="msg-search-box">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity: 0.6; flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="msg-search-input" placeholder="Search logs (e.g. PreArm, GPS, EKF)..." autocomplete="off" spellcheck="false">
-                <button id="btn-clear-search" style="background: none; border: none; padding: 0 4px; color: var(--text-secondary); cursor: pointer; display: none;">&times;</button>
+                <input type="text" id="status-search-input" placeholder="Search status (e.g. ahrs2, AOA, ch1, vibe)..." autocomplete="off" spellcheck="false">
+                <button id="btn-clear-status-search" style="background: none; border: none; padding: 0 4px; color: var(--text-secondary); cursor: pointer; display: none;">&times;</button>
             </div>
 
-            <!-- Scrollable Console List -->
-            <div id="messages-container" class="messages-container">
-                <div id="messages-empty" class="msg-empty-notice">No autopilot messages received yet.</div>
-                <div id="messages-list"></div>
-            </div>
-
-            <!-- Console Footer -->
-            <div class="msg-footer-bar">
-                <div id="msg-count-label" style="font-size: 9.5px; color: var(--text-secondary); font-family: var(--font-mono);">
-                    0 msgs
+            <!-- Auto-collapsing search/browse catalog -->
+            <div id="status-catalog-box" class="status-catalog-box">
+                <div class="status-catalog-hdr">
+                    <span id="status-catalog-title">MATCHING PARAMETERS</span>
+                    <span id="status-catalog-count">0</span>
                 </div>
-                <label style="display: flex; align-items: center; gap: 4px; font-size: 9.5px; cursor: pointer; color: var(--text-secondary);">
-                    <input type="checkbox" id="chk-autoscroll-msgs" checked style="accent-color: var(--accent); width: 12px; height: 12px; cursor: pointer;">
-                    Auto-scroll
-                </label>
+                <div id="status-catalog-list" class="status-catalog-list"></div>
             </div>
+
+            <!-- Pinned Status Chips Grid -->
+            <div id="status-pinned-grid" class="status-pinned-grid"></div>
         </div>
 
     </div>
@@ -6217,56 +6476,44 @@ body:not(.dark-mode) .msg-toast-ticker {
         window.toggleWeatherWidget = toggleWeatherWidget;
         if (btnToggleWeather) btnToggleWeather.onclick = toggleWeatherWidget;
 
-        // Panel View Tab Navigation (Telemetry vs Airspace vs Messages)
+        // Panel View Tab Navigation (Telemetry vs Battery vs Airspace vs Status Chips)
         const tabTelemetry = document.getElementById('tab-telemetry');
         const tabBattery = document.getElementById('tab-battery');
         const tabAirspace = document.getElementById('tab-airspace');
-        const tabMessages = document.getElementById('tab-messages');
-        const tabMsgCount = document.getElementById('tab-msg-count');
+        const tabStatus = document.getElementById('tab-status');
         const viewTelemetry = document.getElementById('panel-view-telemetry');
         const viewBattery = document.getElementById('panel-view-battery');
         const viewAirspace = document.getElementById('panel-view-airspace');
-        const viewMessages = document.getElementById('panel-view-messages');
+        const viewStatus = document.getElementById('panel-view-status');
         const btnOfflineMapHdr = document.getElementById('btn-offline-map-hdr');
-        const btnMessagesHdr = document.getElementById('btn-messages-hdr');
         const btnToggleMessages = document.getElementById('btn-toggle-messages');
-        const hdrMsgDot = document.getElementById('hdr-msg-dot');
         const toolbarMsgDot = document.getElementById('toolbar-msg-dot');
         const btnToggleWaypoints = document.getElementById('btn-toggle-waypoints');
 
         function switchPanelTab(tabName) {
             window.switchPanelTab = switchPanelTab;
             const isAirspace = tabName === 'airspace';
-            const isMessages = tabName === 'messages';
+            const isStatus = tabName === 'status' || tabName === 'messages';
             const isBattery = tabName === 'battery' || tabName === 'actuators';
-            const isTelemetry = !isAirspace && !isMessages && !isBattery;
+            const isTelemetry = !isAirspace && !isStatus && !isBattery;
 
             if (tabTelemetry) tabTelemetry.classList.toggle('active', isTelemetry);
             if (tabBattery) tabBattery.classList.toggle('active', isBattery);
             if (tabAirspace) tabAirspace.classList.toggle('active', isAirspace);
-            if (tabMessages) tabMessages.classList.toggle('active', isMessages);
+            if (tabStatus) tabStatus.classList.toggle('active', isStatus);
 
             if (viewTelemetry) viewTelemetry.style.display = isTelemetry ? 'block' : 'none';
             if (viewBattery) viewBattery.style.display = isBattery ? 'block' : 'none';
             if (viewAirspace) viewAirspace.style.display = isAirspace ? 'block' : 'none';
-            if (viewMessages) viewMessages.style.display = isMessages ? 'block' : 'none';
+            if (viewStatus) viewStatus.style.display = isStatus ? 'block' : 'none';
 
             if (btnOfflineMapHdr) {
                 btnOfflineMapHdr.style.color = isAirspace ? 'var(--accent)' : '';
                 btnOfflineMapHdr.style.borderColor = isAirspace ? 'var(--accent)' : '';
             }
-            if (btnMessagesHdr) {
-                btnMessagesHdr.style.color = isMessages ? 'var(--accent)' : '';
-                btnMessagesHdr.style.borderColor = isMessages ? 'var(--accent)' : '';
-            }
 
-            if (isMessages) {
-                unreadMessageCount = 0;
-                if (tabMsgCount) tabMsgCount.style.display = 'none';
-                if (hdrMsgDot) hdrMsgDot.style.display = 'none';
-                if (toolbarMsgDot) toolbarMsgDot.style.display = 'none';
-                dismissToastTicker();
-                scrollMessagesToBottom();
+            if (isStatus && typeof renderStatusChipsTab === 'function') {
+                renderStatusChipsTab(true);
             }
 
             if (window.airspaceRingGroup) {
@@ -6550,14 +6797,14 @@ body:not(.dark-mode) .msg-toast-ticker {
                 switchPanelTab('airspace');
             }
         };
-        if (tabMessages) tabMessages.onclick = () => {
+        if (tabStatus) tabStatus.onclick = () => {
             const isVisible = uiPanel && (uiPanel.style.display !== 'none' && window.getComputedStyle(uiPanel).display !== 'none');
-            const isMsgActive = tabMessages.classList.contains('active');
-            if (isVisible && isMsgActive) {
-                toggleUiPanel(); // Clicking already active messages tab closes/toggles panel
+            const isStatusActive = tabStatus.classList.contains('active');
+            if (isVisible && isStatusActive) {
+                toggleUiPanel(); // Clicking already active status tab closes/toggles panel
             } else {
                 if (!isVisible) toggleUiPanel();
-                switchPanelTab('messages');
+                switchPanelTab('status');
             }
         };
         if (btnOfflineMapHdr) {
@@ -6571,12 +6818,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             toggleMessagesDrawer();
         }
 
-        if (btnMessagesHdr) {
-            btnMessagesHdr.onclick = () => {
-                const isMsgActive = tabMessages && tabMessages.classList.contains('active');
-                switchPanelTab(isMsgActive ? 'telemetry' : 'messages');
-            };
-        }
         if (btnToggleMessages) btnToggleMessages.onclick = toggleMessagesDrawer;
 
         function openMessagesTabFromToast() {
@@ -6587,20 +6828,11 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
         }
 
-        // System & Autopilot Message Console Implementation
+        // System & Autopilot Message Store (feeds Flight Messages Drawer)
         const messagesHistory = [];
         let unreadMessageCount = 0;
-        let currentMessageFilter = 'all'; // 'all' | 'warn' | 'info'
-        let currentMessageSearch = '';
         let toastTimeoutId = null;
 
-        const messagesContainer = document.getElementById('messages-container');
-        const messagesList = document.getElementById('messages-list');
-        const messagesEmpty = document.getElementById('messages-empty');
-        const msgSearchInput = document.getElementById('msg-search-input');
-        const btnClearSearch = document.getElementById('btn-clear-search');
-        const chkAutoscrollMsgs = document.getElementById('chk-autoscroll-msgs');
-        const msgCountLabel = document.getElementById('msg-count-label');
         const msgToastTicker = document.getElementById('msg-toast-ticker');
         const toastSeverityPill = document.getElementById('toast-severity-pill');
         const toastText = document.getElementById('toast-text');
@@ -6629,16 +6861,15 @@ body:not(.dark-mode) .msg-toast-ticker {
             return `${hh}:${mm}:${ss}`;
         }
 
-        function scrollMessagesToBottom() {
-            if (chkAutoscrollMsgs && chkAutoscrollMsgs.checked && messagesContainer) {
-                messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            }
+        function isMessagesDrawerOpen() {
+            const drawer = document.getElementById('messages-drawer');
+            return drawer ? (getComputedStyle(drawer).display !== 'none') : false;
         }
 
         function triggerMessageToast(sevCfg, text) {
             if (!msgToastTicker || !toastSeverityPill || !toastText) return;
-            if (tabMessages && tabMessages.classList.contains('active')) return;
-            
+            if (isMessagesDrawerOpen()) return;
+
             toastSeverityPill.textContent = sevCfg.label;
             toastSeverityPill.className = 'msg-severity-pill ' + sevCfg.badgeClass;
             toastText.textContent = text;
@@ -6698,66 +6929,16 @@ body:not(.dark-mode) .msg-toast-ticker {
             messagesHistory.push(entry);
             currentFlightMessages.push({ time: relTime, severity: sev, text: text });
 
-            if (messagesHistory.length > 1000) {
-                messagesHistory.shift();
-                if (messagesList && messagesList.firstChild) {
-                    messagesList.removeChild(messagesList.firstChild);
-                }
-            }
-            if (currentFlightMessages.length > 1000) {
-                currentFlightMessages.shift();
-            }
+            if (messagesHistory.length > 1000) messagesHistory.shift();
+            if (currentFlightMessages.length > 1000) currentFlightMessages.shift();
 
-            if (messagesEmpty) messagesEmpty.style.display = 'none';
-
-            const row = document.createElement('div');
-            row.className = `msg-row ${sevCfg.rowClass}`;
-            row.dataset.severityLevel = sevCfg.level;
-            row.dataset.severity = sev;
-            row.dataset.text = text.toLowerCase();
-
-            const matchFilter = (currentMessageFilter === 'all') || (sevCfg.level === currentMessageFilter);
-            const matchSearch = !currentMessageSearch || text.toLowerCase().includes(currentMessageSearch);
-            row.style.display = (matchFilter && matchSearch) ? 'flex' : 'none';
-
-            const timeSpan = document.createElement('span');
-            timeSpan.className = 'msg-time';
-            timeSpan.textContent = `[${timeStr}]`;
-
-            const pillSpan = document.createElement('span');
-            pillSpan.className = `msg-severity-pill ${sevCfg.badgeClass}`;
-            pillSpan.textContent = sevCfg.label;
-
-            const textSpan = document.createElement('span');
-            textSpan.className = 'msg-text';
-            textSpan.textContent = text;
-
-            row.appendChild(timeSpan);
-            row.appendChild(pillSpan);
-            row.appendChild(textSpan);
-
-            if (messagesList) messagesList.appendChild(row);
-
-            const isMsgActive = tabMessages && tabMessages.classList.contains('active');
-            if (!isMsgActive && !isBatch) {
+            if (!isMessagesDrawerOpen() && !isBatch) {
                 unreadMessageCount++;
-                if (tabMsgCount) {
-                    tabMsgCount.textContent = (unreadMessageCount > 99) ? '99+' : unreadMessageCount;
-                    tabMsgCount.style.display = 'inline-flex';
-                }
-                if (hdrMsgDot) hdrMsgDot.style.display = 'block';
                 if (toolbarMsgDot) toolbarMsgDot.style.display = 'block';
-
                 if (sev <= 4) {
                     triggerMessageToast(sevCfg, text);
                 }
             }
-
-            if (isMsgActive) {
-                scrollMessagesToBottom();
-            }
-
-            updateMessageCountLabel();
 
             if (!isBatch && !window.isLogReplayActive && typeof updateMessagesForTime === 'function') {
                 currentTimeCursor = Math.max(currentTimeCursor, relTime);
@@ -6765,78 +6946,515 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
         }
 
-        function updateMessageCountLabel() {
-            if (!msgCountLabel) return;
-            const total = messagesHistory.length;
-            if (messagesList) {
-                let visible = 0;
-                for (let i = 0; i < messagesList.children.length; i++) {
-                    if (messagesList.children[i].style.display !== 'none') visible++;
+        // Live Status Values Chips & Searchable Parameter Inspector
+        const STATUS_PINNED_STORAGE_KEY = 'sharkee_status_pinned_keys_v1';
+        const DEFAULT_PINNED_STATUS_KEYS = ['armed', 'alt', 'airspeed', 'AOA', 'alt_error', 'aspd_error', 'wp_dist', 'battery_voltage'];
+        const CANONICAL_STATUS_KEYS = [
+            'accelsq', 'accelsq2', 'accelsq3',
+            'ahrs2_alt', 'ahrs2_lat', 'ahrs2_lng', 'ahrs2_pitch', 'ahrs2_roll', 'ahrs2_yaw',
+            'airspeed', 'alt', 'alt_error', 'altasl', 'altd100', 'altd1000', 'altoffsethome',
+            'AOA', 'armed', 'aspd_error', 'asratio',
+            'ax', 'ay', 'az', 'ax2', 'ay2', 'az2', 'ax3', 'ay3', 'az3', 'AZToMAV',
+            'battery_cell1', 'battery_cell2', 'battery_cell3', 'battery_cell4',
+            'battery_cell5', 'battery_cell6', 'battery_cell7', 'battery_cell8',
+            'battery_cell9', 'battery_cell10', 'battery_cell11', 'battery_cell12',
+            'battery_cell13', 'battery_cell14',
+            'battery_current', 'battery_kmleft', 'battery_mahperkm', 'battery_remaining',
+            'battery_temp', 'battery_usedmah', 'battery_voltage', 'boardvoltage',
+            'ch1in', 'ch2in', 'ch3in', 'ch4in', 'ch5in', 'ch6in', 'ch7in', 'ch8in',
+            'ch9in', 'ch10in', 'ch11in', 'ch12in', 'ch13in', 'ch14in', 'ch15in', 'ch16in',
+            'ch1out', 'ch2out', 'ch3out', 'ch4out', 'ch5out', 'ch6out', 'ch7out', 'ch8out',
+            'ch9out', 'ch10out', 'ch11out', 'ch12out', 'ch13out', 'ch14out', 'ch15out', 'ch16out',
+            'climbrate', 'DistToMAV', 'ekf_aspd_var', 'ekf_comp_var', 'ekf_flags',
+            'ekf_glitch', 'ekf_horiz_acc', 'ekf_innov', 'ekf_pos_abs',
+            'ekf_pos_h_var', 'ekf_pos_v_var', 'ekf_vel_var', 'ekf_vert_acc',
+            'gpshdop', 'gpsstatus', 'groundspeed', 'gx', 'gy', 'gz',
+            'heading', 'lat', 'lng', 'mode',
+            'nav_bearing', 'nav_pitch', 'nav_roll', 'pitch', 'pos_e', 'pos_n', 'pos_u',
+            'rc_rssi', 'roll', 'satcount', 'servo_voltage', 'SSA', 'throttle',
+            'vibe_x', 'vibe_y', 'vibe_z', 'clip0', 'clip1', 'clip2',
+            'wind_dir', 'wind_vel', 'wp_dist', 'xtrack_error', 'yaw'
+        ];
+
+        const liveStatusValues = Object.create(null);
+        for (const k of CANONICAL_STATUS_KEYS) {
+            liveStatusValues[k] = null;
+        }
+
+        function loadPinnedStatusKeys() {
+            try {
+                const raw = localStorage.getItem(STATUS_PINNED_STORAGE_KEY);
+                if (raw !== null) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        const seen = new Set();
+                        return parsed.map(x => String(x)).filter(x => x && !seen.has(x) && seen.add(x));
+                    }
                 }
-                if (visible === total) {
-                    msgCountLabel.textContent = `${total} msgs`;
-                } else {
-                    msgCountLabel.textContent = `${visible}/${total} msgs`;
-                }
-            } else {
-                msgCountLabel.textContent = `${total} msgs`;
+            } catch (e) {}
+            return DEFAULT_PINNED_STATUS_KEYS.slice();
+        }
+
+        let pinnedStatusKeys = loadPinnedStatusKeys();
+        let isBrowseAllStatus = false;
+        let statusSearchQuery = '';
+        let statusCatalogKeysDirty = true;
+        let statusRenderScheduled = false;
+        const statusChipValueNodes = new Map();
+        const statusCatValueNodes = new Map();
+
+        function savePinnedStatusKeys() {
+            try {
+                localStorage.setItem(STATUS_PINNED_STORAGE_KEY, JSON.stringify(pinnedStatusKeys));
+            } catch (e) {}
+        }
+
+        function formatStatusValue(val) {
+            if (val === undefined || val === null) return '---';
+            if (typeof val === 'boolean') return val ? 'True' : 'False';
+            if (typeof val === 'number') {
+                if (!Number.isFinite(val)) return '---';
+                if (Number.isInteger(val)) return String(val);
+                const av = Math.abs(val);
+                if (av >= 1000) return val.toFixed(1);
+                if (av >= 10) return val.toFixed(3).replace(/\.?0+$/, '');
+                return val.toFixed(5).replace(/\.?0+$/, '');
             }
+            return String(val);
         }
 
-        function setMessageFilter(mode) {
-            currentMessageFilter = mode;
-            const btnAll = document.getElementById('filter-all');
-            const btnWarn = document.getElementById('filter-warn');
-            const btnInfo = document.getElementById('filter-info');
-            if (btnAll) btnAll.classList.toggle('active', mode === 'all');
-            if (btnWarn) btnWarn.classList.toggle('active', mode === 'warn');
-            if (btnInfo) btnInfo.classList.toggle('active', mode === 'info');
-            applyMessageFilterAndSearch();
-        }
-
-        function applyMessageFilterAndSearch() {
-            if (!messagesList) return;
-            const rows = messagesList.getElementsByClassName('msg-row');
-            for (let i = 0; i < rows.length; i++) {
-                const r = rows[i];
-                const level = r.dataset.severityLevel;
-                const text = r.dataset.text || '';
-                const matchFilter = (currentMessageFilter === 'all') || (level === currentMessageFilter);
-                const matchSearch = !currentMessageSearch || text.includes(currentMessageSearch);
-                r.style.display = (matchFilter && matchSearch) ? 'flex' : 'none';
-            }
-            updateMessageCountLabel();
-            scrollMessagesToBottom();
-        }
-
-        if (msgSearchInput) {
-            msgSearchInput.addEventListener('input', (e) => {
-                currentMessageSearch = e.target.value.trim().toLowerCase();
-                if (btnClearSearch) btnClearSearch.style.display = currentMessageSearch ? 'inline' : 'none';
-                applyMessageFilterAndSearch();
+        function refreshVisibleStatusValuesOnly() {
+            statusChipValueNodes.forEach((node, key) => {
+                const txt = formatStatusValue(liveStatusValues[key]);
+                if (node.textContent !== txt) node.textContent = txt;
+            });
+            statusCatValueNodes.forEach((node, key) => {
+                const txt = formatStatusValue(liveStatusValues[key]);
+                if (node.textContent !== txt) node.textContent = txt;
             });
         }
 
-        if (btnClearSearch) {
-            btnClearSearch.onclick = () => {
-                if (msgSearchInput) msgSearchInput.value = '';
-                currentMessageSearch = '';
-                btnClearSearch.style.display = 'none';
-                applyMessageFilterAndSearch();
-            };
+        function togglePinStatusKey(key) {
+            if (!key) return;
+            const idx = pinnedStatusKeys.indexOf(key);
+            if (idx >= 0) {
+                pinnedStatusKeys.splice(idx, 1);
+            } else {
+                pinnedStatusKeys.push(key);
+            }
+            savePinnedStatusKeys();
+            renderStatusChipsTab(true);
         }
 
-        const btnClearMessages = document.getElementById('btn-clear-messages');
-        if (btnClearMessages) {
-            btnClearMessages.onclick = () => {
-                messagesHistory.length = 0;
-                currentFlightMessages = [];
-                if (messagesList) messagesList.innerHTML = '';
-                if (messagesEmpty) messagesEmpty.style.display = 'block';
-                updateMessageCountLabel();
-                populateMessagesDrawer([]);
+        function renderStatusChipsTab(rebuildStructure = false) {
+            const viewEl = document.getElementById('panel-view-status');
+            if (!viewEl) return;
+            const allKeys = Object.keys(liveStatusValues).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+            const knownBadge = document.getElementById('status-known-count');
+            if (knownBadge) {
+                knownBadge.textContent = `${pinnedStatusKeys.length}/${allKeys.length}`;
+            }
+
+            if (!rebuildStructure && !statusCatalogKeysDirty) {
+                if (viewEl.style.display !== 'none') {
+                    refreshVisibleStatusValuesOnly();
+                }
+                return;
+            }
+
+            // 1. Auto-collapse catalog when search is empty (unless Browse is explicitly toggled on)
+            const catBox = document.getElementById('status-catalog-box');
+            const catList = document.getElementById('status-catalog-list');
+            const catTitle = document.getElementById('status-catalog-title');
+            const catCount = document.getElementById('status-catalog-count');
+            const shouldShowCatalog = Boolean(statusSearchQuery) || isBrowseAllStatus;
+
+            statusCatValueNodes.clear();
+            if (catBox && catList) {
+                if (!shouldShowCatalog) {
+                    catBox.style.display = 'none';
+                    catList.innerHTML = '';
+                } else {
+                    const matched = statusSearchQuery
+                        ? allKeys.filter(k => k.toLowerCase().includes(statusSearchQuery))
+                        : allKeys;
+                    catBox.style.display = 'flex';
+                    if (catTitle) catTitle.textContent = statusSearchQuery ? 'MATCHING STATUS PARAMETERS' : 'ALL STATUS PARAMETERS';
+                    if (catCount) catCount.textContent = `${matched.length}`;
+                    catList.innerHTML = '';
+
+                    if (matched.length === 0) {
+                        const empty = document.createElement('div');
+                        empty.className = 'msg-empty-notice';
+                        empty.style.padding = '12px 6px';
+                        empty.textContent = 'No matching status parameters.';
+                        catList.appendChild(empty);
+                    } else {
+                        const pinnedSet = new Set(pinnedStatusKeys);
+                        const frag = document.createDocumentFragment();
+                        for (const k of matched) {
+                            const isPinned = pinnedSet.has(k);
+                            const row = document.createElement('div');
+                            row.className = 'status-cat-row' + (isPinned ? ' is-pinned' : '');
+                            row.dataset.key = k;
+                            row.onclick = () => togglePinStatusKey(k);
+
+                            const keySpan = document.createElement('span');
+                            keySpan.className = 'status-cat-key';
+                            keySpan.textContent = k;
+                            keySpan.title = k;
+
+                            const valSpan = document.createElement('span');
+                            valSpan.className = 'status-cat-val';
+                            valSpan.textContent = formatStatusValue(liveStatusValues[k]);
+                            statusCatValueNodes.set(k, valSpan);
+
+                            const pinBtn = document.createElement('button');
+                            pinBtn.type = 'button';
+                            pinBtn.className = 'status-pin-btn';
+                            pinBtn.textContent = isPinned ? 'Pinned' : '+ Pin';
+                            pinBtn.onclick = (ev) => {
+                                ev.stopPropagation();
+                                togglePinStatusKey(k);
+                            };
+
+                            row.appendChild(keySpan);
+                            row.appendChild(valSpan);
+                            row.appendChild(pinBtn);
+                            frag.appendChild(row);
+                        }
+                        catList.appendChild(frag);
+                    }
+                }
+            }
+
+            // 2. Render Kept / Pinned Status Chips Grid
+            const pinnedGrid = document.getElementById('status-pinned-grid');
+            statusChipValueNodes.clear();
+            if (pinnedGrid) {
+                pinnedGrid.innerHTML = '';
+                if (pinnedStatusKeys.length === 0) {
+                    const hint = document.createElement('div');
+                    hint.className = 'status-empty-pinned';
+                    hint.textContent = 'No status chips pinned. Type in search above (or click Browse) and click + Pin to keep parameters here.';
+                    pinnedGrid.appendChild(hint);
+                } else {
+                    const frag = document.createDocumentFragment();
+                    for (const k of pinnedStatusKeys) {
+                        const chip = document.createElement('div');
+                        chip.className = 'status-chip';
+                        chip.dataset.key = k;
+
+                        const topRow = document.createElement('div');
+                        topRow.className = 'status-chip-top';
+
+                        const keyEl = document.createElement('span');
+                        keyEl.className = 'status-chip-key';
+                        keyEl.textContent = k;
+                        keyEl.title = k;
+
+                        const rmBtn = document.createElement('button');
+                        rmBtn.type = 'button';
+                        rmBtn.className = 'status-chip-remove';
+                        rmBtn.title = `Remove ${k}`;
+                        rmBtn.textContent = '\u00d7';
+                        rmBtn.onclick = (ev) => {
+                            ev.stopPropagation();
+                            togglePinStatusKey(k);
+                        };
+
+                        topRow.appendChild(keyEl);
+                        topRow.appendChild(rmBtn);
+
+                        const valEl = document.createElement('div');
+                        valEl.className = 'status-chip-val';
+                        valEl.textContent = formatStatusValue(liveStatusValues[k]);
+                        statusChipValueNodes.set(k, valEl);
+
+                        chip.appendChild(topRow);
+                        chip.appendChild(valEl);
+                        frag.appendChild(chip);
+                    }
+                    pinnedGrid.appendChild(frag);
+                }
+            }
+            statusCatalogKeysDirty = false;
+        }
+
+        function updateStatusValues(patchObj) {
+            if (!patchObj || typeof patchObj !== 'object') return;
+            for (const [k, v] of Object.entries(patchObj)) {
+                if (v === undefined) continue;
+                if (!(k in liveStatusValues)) {
+                    statusCatalogKeysDirty = true;
+                }
+                liveStatusValues[k] = v;
+            }
+            if (!statusRenderScheduled) {
+                statusRenderScheduled = true;
+                setTimeout(() => {
+                    statusRenderScheduled = false;
+                    const viewEl = document.getElementById('panel-view-status');
+                    if (viewEl && viewEl.style.display !== 'none') {
+                        if (statusCatalogKeysDirty && (statusSearchQuery || isBrowseAllStatus)) {
+                            renderStatusChipsTab(true);
+                        } else {
+                            refreshVisibleStatusValuesOnly();
+                        }
+                    }
+                }, 100);
+            }
+        }
+
+        function computeBearingAndDistDegM(lat1, lon1, lat2, lon2) {
+            if (typeof lat1 !== 'number' || typeof lon1 !== 'number' || typeof lat2 !== 'number' || typeof lon2 !== 'number') return null;
+            if (Math.abs(lat1) < 0.001 || Math.abs(lat2) < 0.001) return null;
+            const rLat1 = lat1 * Math.PI / 180.0;
+            const rLat2 = lat2 * Math.PI / 180.0;
+            const dLat = rLat2 - rLat1;
+            const dLon = (lon2 - lon1) * Math.PI / 180.0;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(rLat1) * Math.cos(rLat2) * Math.sin(dLon / 2) ** 2;
+            const distM = 6371000.0 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            const y = Math.sin(dLon) * Math.cos(rLat2);
+            const x = Math.cos(rLat1) * Math.sin(rLat2) - Math.sin(rLat1) * Math.cos(rLat2) * Math.cos(dLon);
+            const brng = ((Math.atan2(y, x) * 180.0 / Math.PI) + 360.0) % 360.0;
+            return { bearing: brng, distM: distM };
+        }
+
+        function ingestMavlinkStatus(data) {
+            if (!data || !data.type) return;
+            const p = {};
+            switch (data.type) {
+                case 'HEARTBEAT':
+                    if (data.armed !== undefined) p.armed = Boolean(data.armed);
+                    if (data.mode) p.mode = data.mode;
+                    break;
+                case 'ATTITUDE':
+                    if (data.roll !== undefined) p.roll = data.roll * 180.0 / Math.PI;
+                    if (data.pitch !== undefined) p.pitch = data.pitch * 180.0 / Math.PI;
+                    if (data.yaw !== undefined) p.yaw = ((data.yaw * 180.0 / Math.PI) + 360.0) % 360.0;
+                    break;
+                case 'AHRS2':
+                    if (data.ahrs2_roll !== undefined) p.ahrs2_roll = data.ahrs2_roll;
+                    if (data.ahrs2_pitch !== undefined) p.ahrs2_pitch = data.ahrs2_pitch;
+                    if (data.ahrs2_yaw !== undefined) p.ahrs2_yaw = data.ahrs2_yaw;
+                    if (data.ahrs2_alt !== undefined) p.ahrs2_alt = data.ahrs2_alt;
+                    if (data.ahrs2_lat !== undefined) p.ahrs2_lat = data.ahrs2_lat;
+                    if (data.ahrs2_lng !== undefined) p.ahrs2_lng = data.ahrs2_lng;
+                    break;
+                case 'VFR_HUD':
+                    if (data.airspeed !== undefined) p.airspeed = data.airspeed;
+                    if (data.groundspeed !== undefined) p.groundspeed = data.groundspeed;
+                    if (data.heading !== undefined) p.heading = data.heading;
+                    if (data.climb !== undefined) p.climbrate = data.climb;
+                    if (data.throttle !== undefined) p.throttle = data.throttle;
+                    break;
+                case 'GLOBAL_POSITION_INT':
+                    if (data.lat !== undefined) p.lat = data.lat;
+                    if (data.lon !== undefined) p.lng = data.lon;
+                    if (data.alt !== undefined) p.altasl = data.alt / 1000.0;
+                    if (data.relative_alt !== undefined) {
+                        const relM = data.relative_alt / 1000.0;
+                        p.alt = relM;
+                        p.altd100 = relM / 100.0;
+                        p.altd1000 = relM / 1000.0;
+                    }
+                    if (typeof homeAlt === 'number' && data.alt !== undefined) {
+                        p.altoffsethome = (data.alt / 1000.0) - homeAlt;
+                    }
+                    if (typeof homeLat === 'number' && typeof homeLon === 'number') {
+                        const bd = computeBearingAndDistDegM(homeLat, homeLon, data.lat, data.lon);
+                        if (bd) {
+                            p.AZToMAV = bd.bearing;
+                            p.DistToMAV = bd.distM;
+                        }
+                    }
+                    break;
+                case 'LOCAL_POSITION_NED':
+                    if (data.x !== undefined) p.pos_n = data.x;
+                    if (data.y !== undefined) p.pos_e = data.y;
+                    if (data.z !== undefined) p.pos_u = data.z;
+                    break;
+                case 'GPS_RAW_INT':
+                    if (data.fix_type !== undefined) p.gpsstatus = data.fix_type;
+                    if (data.satellites_visible !== undefined) p.satcount = data.satellites_visible;
+                    if (data.eph !== undefined && data.eph !== 65535) p.gpshdop = data.eph / 100.0;
+                    break;
+                case 'NAV_CONTROLLER_OUTPUT':
+                    if (data.wp_dist !== undefined) p.wp_dist = data.wp_dist;
+                    if (data.nav_bearing !== undefined) p.nav_bearing = data.nav_bearing;
+                    if (data.nav_roll !== undefined) p.nav_roll = data.nav_roll;
+                    if (data.nav_pitch !== undefined) p.nav_pitch = data.nav_pitch;
+                    if (data.alt_error !== undefined) p.alt_error = data.alt_error;
+                    if (data.aspd_error !== undefined) p.aspd_error = data.aspd_error;
+                    if (data.xtrack_error !== undefined) p.xtrack_error = data.xtrack_error;
+                    break;
+                case 'AOA_SSA':
+                    if (data.AOA !== undefined) p.AOA = data.AOA;
+                    if (data.SSA !== undefined) p.SSA = data.SSA;
+                    break;
+                case 'AIRSPEED_AUTOCAL':
+                    if (data.asratio !== undefined) p.asratio = data.asratio;
+                    break;
+                case 'RAW_IMU':
+                    p.ax = data.xacc; p.ay = data.yacc; p.az = data.zacc;
+                    p.gx = data.xgyro; p.gy = data.ygyro; p.gz = data.zgyro;
+                    if (typeof data.xacc === 'number') {
+                        p.accelsq = Math.hypot(data.xacc, data.yacc || 0, data.zacc || 0) / 1000.0;
+                    }
+                    break;
+                case 'SCALED_IMU2':
+                    p.ax2 = data.xacc; p.ay2 = data.yacc; p.az2 = data.zacc;
+                    if (typeof data.xacc === 'number') {
+                        p.accelsq2 = Math.hypot(data.xacc, data.yacc || 0, data.zacc || 0) / 1000.0;
+                    }
+                    break;
+                case 'SCALED_IMU3':
+                    p.ax3 = data.xacc; p.ay3 = data.yacc; p.az3 = data.zacc;
+                    if (typeof data.xacc === 'number') {
+                        p.accelsq3 = Math.hypot(data.xacc, data.yacc || 0, data.zacc || 0) / 1000.0;
+                    }
+                    break;
+                case 'RC_CHANNELS':
+                    if (data.rc_rssi !== undefined) p.rc_rssi = data.rc_rssi;
+                    if (Array.isArray(data.rc_in)) {
+                        for (let i = 0; i < Math.min(16, data.rc_in.length); i++) {
+                            p[`ch${i + 1}in`] = data.rc_in[i];
+                        }
+                    }
+                    break;
+                case 'SERVO_OUTPUT_RAW':
+                    if ((data.port === undefined || data.port === 0) && Array.isArray(data.servos)) {
+                        for (let i = 0; i < Math.min(16, data.servos.length); i++) {
+                            p[`ch${i + 1}out`] = data.servos[i];
+                        }
+                    }
+                    break;
+                case 'SYS_STATUS':
+                    if (data.voltage_battery !== undefined && data.voltage_battery > 0) p.battery_voltage = data.voltage_battery;
+                    if (data.current_battery !== undefined && data.current_battery >= 0) p.battery_current = data.current_battery;
+                    if (data.battery_remaining !== undefined && data.battery_remaining >= 0) p.battery_remaining = data.battery_remaining;
+                    break;
+                case 'BATTERY_STATUS':
+                    if (data.current_battery !== undefined && data.current_battery >= 0) p.battery_current = data.current_battery;
+                    if (data.current_consumed !== undefined && data.current_consumed >= 0) p.battery_usedmah = data.current_consumed;
+                    if (data.battery_remaining !== undefined && data.battery_remaining >= 0) p.battery_remaining = data.battery_remaining;
+                    if (data.battery_temp !== undefined) p.battery_temp = data.battery_temp;
+                    if (Array.isArray(data.cell_voltages)) {
+                        for (let i = 0; i < Math.min(14, data.cell_voltages.length); i++) {
+                            p[`battery_cell${i + 1}`] = data.cell_voltages[i];
+                        }
+                    }
+                    if (typeof currentFlightDistKm === 'number' && currentFlightDistKm > 0.05 && typeof data.current_consumed === 'number') {
+                        p.battery_mahperkm = data.current_consumed / currentFlightDistKm;
+                    }
+                    break;
+                case 'POWER_STATUS':
+                    if (data.boardvoltage !== undefined) p.boardvoltage = data.boardvoltage;
+                    if (data.servo_voltage !== undefined) p.servo_voltage = data.servo_voltage;
+                    break;
+                case 'VIBRATION':
+                    if (data.vibe_x !== undefined) p.vibe_x = data.vibe_x;
+                    if (data.vibe_y !== undefined) p.vibe_y = data.vibe_y;
+                    if (data.vibe_z !== undefined) p.vibe_z = data.vibe_z;
+                    if (data.clip0 !== undefined) p.clip0 = data.clip0;
+                    if (data.clip1 !== undefined) p.clip1 = data.clip1;
+                    if (data.clip2 !== undefined) p.clip2 = data.clip2;
+                    break;
+                case 'WIND':
+                    if (data.wind_direction !== undefined) p.wind_dir = data.wind_direction;
+                    if (data.wind_speed !== undefined) p.wind_vel = data.wind_speed;
+                    break;
+                case 'ESTIMATOR_STATUS':
+                    if (data.pos_horiz_abs !== undefined) p.ekf_pos_abs = Boolean(data.pos_horiz_abs);
+                    if (data.gps_glitch !== undefined) p.ekf_glitch = Boolean(data.gps_glitch);
+                    if (data.innov_ratio !== undefined) p.ekf_innov = data.innov_ratio;
+                    if (data.pos_horiz_accuracy !== undefined) p.ekf_horiz_acc = data.pos_horiz_accuracy;
+                    if (data.pos_vert_accuracy !== undefined) p.ekf_vert_acc = data.pos_vert_accuracy;
+                    break;
+                case 'EKF_STATUS_REPORT':
+                    if (data.ekf_flags !== undefined) p.ekf_flags = data.ekf_flags;
+                    if (data.ekf_vel_var !== undefined) p.ekf_vel_var = data.ekf_vel_var;
+                    if (data.ekf_pos_h_var !== undefined) p.ekf_pos_h_var = data.ekf_pos_h_var;
+                    if (data.ekf_pos_v_var !== undefined) p.ekf_pos_v_var = data.ekf_pos_v_var;
+                    if (data.ekf_comp_var !== undefined) p.ekf_comp_var = data.ekf_comp_var;
+                    if (data.ekf_aspd_var !== undefined) p.ekf_aspd_var = data.ekf_aspd_var;
+                    break;
+            }
+            if (Object.keys(p).length > 0) {
+                updateStatusValues(p);
+            }
+        }
+
+        function ingestReplayStatus(pt) {
+            if (!pt) return;
+            const p = {
+                lat: pt.lat,
+                lng: pt.lng,
+                alt: (typeof pt.rel_alt === 'number') ? pt.rel_alt : pt.alt,
+                altasl: pt.alt,
+                airspeed: pt.tas,
+                groundspeed: pt.gs,
+                roll: pt.roll,
+                pitch: pt.pitch,
+                yaw: pt.yaw,
+                climbrate: pt.crt,
+                mode: pt.mode
+            };
+            if (typeof pt.wind_spd === 'number') p.wind_vel = pt.wind_spd;
+            if (typeof pt.wind_dir === 'number') p.wind_dir = pt.wind_dir;
+            if (Array.isArray(pt.servos)) {
+                for (let i = 0; i < Math.min(16, pt.servos.length); i++) {
+                    p[`ch${i + 1}out`] = Math.round(pt.servos[i]);
+                }
+            }
+            updateStatusValues(p);
+        }
+
+        const statusSearchInput = document.getElementById('status-search-input');
+        const btnClearStatusSearch = document.getElementById('btn-clear-status-search');
+        const btnBrowseAllStatus = document.getElementById('btn-browse-all-status');
+        const btnClearStatusPins = document.getElementById('btn-clear-status-pins');
+
+        if (statusSearchInput) {
+            statusSearchInput.addEventListener('input', (e) => {
+                statusSearchQuery = (e.target.value || '').trim().toLowerCase();
+                if (btnClearStatusSearch) btnClearStatusSearch.style.display = statusSearchQuery ? 'inline' : 'none';
+                renderStatusChipsTab(true);
+            });
+            statusSearchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && statusSearchInput.value) {
+                    e.stopPropagation();
+                    statusSearchInput.value = '';
+                    statusSearchQuery = '';
+                    if (btnClearStatusSearch) btnClearStatusSearch.style.display = 'none';
+                    renderStatusChipsTab(true);
+                }
+            });
+        }
+        if (btnClearStatusSearch) {
+            btnClearStatusSearch.onclick = () => {
+                if (statusSearchInput) statusSearchInput.value = '';
+                statusSearchQuery = '';
+                btnClearStatusSearch.style.display = 'none';
+                renderStatusChipsTab(true);
             };
         }
+        if (btnBrowseAllStatus) {
+            btnBrowseAllStatus.onclick = () => {
+                isBrowseAllStatus = !isBrowseAllStatus;
+                btnBrowseAllStatus.classList.toggle('active', isBrowseAllStatus);
+                renderStatusChipsTab(true);
+            };
+        }
+        if (btnClearStatusPins) {
+            btnClearStatusPins.onclick = () => {
+                pinnedStatusKeys = [];
+                savePinnedStatusKeys();
+                renderStatusChipsTab(true);
+            };
+        }
+        renderStatusChipsTab(true);
 
         // Timely Autopilot Flight Messages Sync Controller (Matched to Log Tools 5704b01)
         function getMessageSevConfig(sev, isLight) {
@@ -7064,13 +7682,6 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         // Seed ticker cleanly at startup
         populateMessagesDrawer(currentFlightMessages);
-
-        const btnCloseMessages = document.getElementById('btn-close-messages');
-        if (btnCloseMessages) {
-            btnCloseMessages.onclick = () => {
-                toggleUiPanel();
-            };
-        }
 
         // Sidebar Panel Minimize / Expand Handlers (Full 3D Panoramic View)
         const btnCollapsePanel = document.getElementById('btn-collapse-panel');
@@ -13981,6 +14592,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 return;
             }
             if (!data) return;
+            if (typeof ingestMavlinkStatus === 'function') {
+                ingestMavlinkStatus(data);
+            }
             if (data.type === 'SERIAL_PORTS_LIST') {
                 populateSerialPortsDropdown(data.ports);
                 showMavlinkModalNotification(`Found ${(data.ports || []).length} serial COM port(s)`, false);
@@ -17002,6 +17616,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             // 10. Tactical Radar
             if (typeof updateCorvMinimap === 'function') updateCorvMinimap();
+            if (typeof ingestReplayStatus === 'function') ingestReplayStatus(pt);
 
             // 11. GI 275 EIS Engine & Electrical Telemetry Synchronization
             const voltVal = (typeof pt.volt === 'number' && pt.volt > 5.0) ? pt.volt : 24.0;
@@ -17339,8 +17954,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             currentFlightMessages = [];
             sitlSessionStartEpochSec = null;
             currentTimeCursor = 0;
-            const listEl = document.getElementById('messages-list');
-            if (listEl) listEl.innerHTML = '';
             for (const m of list) {
                 addAutopilotMessage({
                     text: m.text,
@@ -17349,17 +17962,8 @@ body:not(.dark-mode) .msg-toast-ticker {
                     time: m.time || 0
                 }, true);
             }
-            const tabMsgCount = document.getElementById('tab-msg-count');
-            if (tabMsgCount) {
-                tabMsgCount.textContent = list.length;
-                tabMsgCount.style.display = list.length > 0 ? 'inline-block' : 'none';
-            }
             const toolbarMsgDot = document.getElementById('toolbar-msg-dot');
             if (toolbarMsgDot) toolbarMsgDot.style.display = list.length > 0 ? 'inline-block' : 'none';
-            const hdrMsgDot = document.getElementById('hdr-msg-dot');
-            if (hdrMsgDot) hdrMsgDot.style.display = list.length > 0 ? 'inline-block' : 'none';
-            const msgCountLabel = document.getElementById('msg-count-label');
-            if (msgCountLabel) msgCountLabel.textContent = `${list.length} MSGS`;
             populateMessagesDrawer(list);
         };
 

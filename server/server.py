@@ -816,7 +816,9 @@ async def mavlink_listener():
                 type=['HEARTBEAT', 'ATTITUDE', 'AUTOPILOT_VERSION', 'SERVO_OUTPUT_RAW', 'LOCAL_POSITION_NED', 'VFR_HUD',
                       'ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8', 'ESC_TELEMETRY_9_TO_12', 'ESC_STATUS', 'BATTERY_STATUS', 'SYS_STATUS',
                       'GLOBAL_POSITION_INT', 'TERRAIN_REPORT', 'WIND', 'GPS_RAW_INT', 'SIMSTATE',
-                      'ESTIMATOR_STATUS', 'MISSION_COUNT', 'MISSION_ITEM_INT', 'MISSION_ITEM',
+                      'ESTIMATOR_STATUS', 'RAW_IMU', 'SCALED_IMU2', 'SCALED_IMU3', 'RC_CHANNELS',
+                      'AHRS2', 'AOA_SSA', 'POWER_STATUS', 'AIRSPEED_AUTOCAL', 'VIBRATION', 'EKF_STATUS_REPORT',
+                      'MISSION_COUNT', 'MISSION_ITEM_INT', 'MISSION_ITEM',
                       'MISSION_CURRENT', 'MISSION_ITEM_REACHED', 'MISSION_ACK', 'NAV_CONTROLLER_OUTPUT', 'HOME_POSITION',
                       'STATUSTEXT', 'PARAM_VALUE'],
                 blocking=False
@@ -1004,6 +1006,13 @@ async def mavlink_listener():
                         147, 200000, 0, 0, 0, 0, 0
                     )
                     connection.mav.request_data_stream_send(connection.target_system, connection.target_component, mavutil.mavlink.MAV_DATA_STREAM_EXTRA3, 5, 1)
+                    connection.mav.request_data_stream_send(connection.target_system, connection.target_component, mavutil.mavlink.MAV_DATA_STREAM_RAW_SENSORS, 5, 1)
+                    for _msg_id, _interval_us in ((11020, 200000), (174, 500000), (178, 200000), (125, 500000), (241, 200000), (193, 500000)):
+                        connection.mav.command_long_send(
+                            connection.target_system, connection.target_component,
+                            mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
+                            _msg_id, _interval_us, 0, 0, 0, 0, 0
+                        )
 
                     # Request Battery Capacity and Cell Count parameters, and Board Type
                     try:
@@ -1270,11 +1279,15 @@ async def mavlink_listener():
                 data['current'] = [round(c / 100.0, 2) for c in getattr(msg, 'current', [])]
             elif msg.get_type() == 'BATTERY_STATUS':
                 data['type'] = 'BATTERY_STATUS'
+                data['battery_id'] = int(getattr(msg, 'id', 0) or 0)
                 raw_cell_mv = getattr(msg, 'voltages', [])
                 data['cell_voltages'] = [round(v / 1000.0, 2) for v in raw_cell_mv if 0 < v < 65000]
                 data['current_battery'] = round(getattr(msg, 'current_battery', 0) / 100.0, 2)
                 data['current_consumed'] = getattr(msg, 'current_consumed', 0)
                 data['battery_remaining'] = getattr(msg, 'battery_remaining', -1)
+                raw_btemp = getattr(msg, 'temperature', 32767)
+                if raw_btemp is not None and raw_btemp != 32767:
+                    data['battery_temp'] = round(raw_btemp / 100.0, 1)
             elif msg.get_type() == 'SYS_STATUS':
                 data['type'] = 'SYS_STATUS'
                 data['voltage_battery'] = round(getattr(msg, 'voltage_battery', 0) / 1000.0, 2)
@@ -1327,6 +1340,48 @@ async def mavlink_listener():
                 data['innov_ratio'] = max(data.get('pos_horiz_ratio', 0.0), data.get('vel_ratio', 0.0))
                 data['pos_horiz_accuracy'] = getattr(msg, 'pos_horiz_accuracy', 0.0)
                 data['pos_vert_accuracy'] = getattr(msg, 'pos_vert_accuracy', 0.0)
+            elif msg.get_type() in ('RAW_IMU', 'SCALED_IMU2', 'SCALED_IMU3'):
+                data['xacc'] = getattr(msg, 'xacc', 0)
+                data['yacc'] = getattr(msg, 'yacc', 0)
+                data['zacc'] = getattr(msg, 'zacc', 0)
+                data['xgyro'] = getattr(msg, 'xgyro', 0)
+                data['ygyro'] = getattr(msg, 'ygyro', 0)
+                data['zgyro'] = getattr(msg, 'zgyro', 0)
+            elif msg.get_type() == 'RC_CHANNELS':
+                data['chancount'] = int(getattr(msg, 'chancount', 0) or 0)
+                data['rc_rssi'] = int(getattr(msg, 'rssi', 0) or 0)
+                data['rc_in'] = [int(getattr(msg, f'chan{i}_raw', 0) or 0) for i in range(1, 17)]
+            elif msg.get_type() == 'AHRS2':
+                data['ahrs2_roll'] = round(math.degrees(getattr(msg, 'roll', 0.0)), 4)
+                data['ahrs2_pitch'] = round(math.degrees(getattr(msg, 'pitch', 0.0)), 4)
+                data['ahrs2_yaw'] = round(math.degrees(getattr(msg, 'yaw', 0.0)) % 360.0, 4)
+                data['ahrs2_alt'] = round(getattr(msg, 'altitude', 0.0), 2)
+                data['ahrs2_lat'] = round(getattr(msg, 'lat', 0) / 1e7, 5)
+                data['ahrs2_lng'] = round(getattr(msg, 'lng', 0) / 1e7, 5)
+            elif msg.get_type() == 'AOA_SSA':
+                data['AOA'] = round(getattr(msg, 'AOA', 0.0), 5)
+                data['SSA'] = round(getattr(msg, 'SSA', 0.0), 5)
+            elif msg.get_type() == 'POWER_STATUS':
+                data['boardvoltage'] = round(getattr(msg, 'Vcc', 0) / 1000.0, 3)
+                data['servo_voltage'] = round(getattr(msg, 'Vservo', 0) / 1000.0, 3)
+                data['power_flags'] = int(getattr(msg, 'flags', 0) or 0)
+            elif msg.get_type() == 'AIRSPEED_AUTOCAL':
+                data['asratio'] = round(getattr(msg, 'ratio', 0.0), 5)
+            elif msg.get_type() == 'VIBRATION':
+                data['vibe_x'] = round(getattr(msg, 'vibration_x', 0.0), 4)
+                data['vibe_y'] = round(getattr(msg, 'vibration_y', 0.0), 4)
+                data['vibe_z'] = round(getattr(msg, 'vibration_z', 0.0), 4)
+                data['clip0'] = int(getattr(msg, 'clipping_0', 0) or 0)
+                data['clip1'] = int(getattr(msg, 'clipping_1', 0) or 0)
+                data['clip2'] = int(getattr(msg, 'clipping_2', 0) or 0)
+            elif msg.get_type() == 'EKF_STATUS_REPORT':
+                data['ekf_flags'] = int(getattr(msg, 'flags', 0) or 0)
+                data['ekf_vel_var'] = round(getattr(msg, 'velocity_variance', 0.0), 4)
+                data['ekf_pos_h_var'] = round(getattr(msg, 'pos_horiz_variance', 0.0), 4)
+                data['ekf_pos_v_var'] = round(getattr(msg, 'pos_vert_variance', 0.0), 4)
+                data['ekf_comp_var'] = round(getattr(msg, 'compass_variance', 0.0), 4)
+                data['ekf_terr_var'] = round(getattr(msg, 'terrain_alt_variance', 0.0), 4)
+                data['ekf_aspd_var'] = round(getattr(msg, 'airspeed_variance', 0.0), 4)
                 
             if clients:
                 message = json.dumps(sanitize_json(data))
