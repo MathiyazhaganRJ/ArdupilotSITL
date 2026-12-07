@@ -5075,7 +5075,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <button id="btn-corv-chase" class="mode-btn" title="Corv-GCS 3D Chase Camera">3P Chase</button>
                 <button id="btn-follow" class="mode-btn btn-active" title="Orbit Vehicle">Orbit</button>
                 <button id="btn-free" class="mode-btn" title="Free Camera">Free</button>
-                <button id="btn-pure-2d-cam" class="mode-btn" title="Pure 2D Top-Down Map with 3D Aircraft (Hotkey '2')">2D Map</button>
             </div>
         </div>
 
@@ -12399,7 +12398,6 @@ body:not(.dark-mode) .msg-toast-ticker {
         const btnCorvChase = document.getElementById('btn-corv-chase');
         const btnFollow = document.getElementById('btn-follow');
         const btnFree = document.getElementById('btn-free');
-        const btnPure2DCam = document.getElementById('btn-pure-2d-cam');
         const btnPure2DToolbar = document.getElementById('btn-pure-2d-map');
 
         // Mission Planner-style Pure 2D Whole-World Map Engine (Leaflet, Zero Elevation)
@@ -12645,7 +12643,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (btnCorvChase) btnCorvChase.classList.toggle('btn-active', mode === 'corv_chase');
             if (btnFollow) btnFollow.classList.toggle('btn-active', mode === 'follow');
             if (btnFree) btnFree.classList.toggle('btn-active', mode === 'free');
-            if (btnPure2DCam) btnPure2DCam.classList.toggle('btn-active', mode === 'pure_2d');
             if (btnPure2DToolbar) btnPure2DToolbar.classList.toggle('active', mode === 'pure_2d');
             const corvBtnChase = document.getElementById('corv-btn-chase');
             if (corvBtnChase) corvBtnChase.classList.toggle('active', mode === 'corv_chase');
@@ -12703,7 +12700,6 @@ body:not(.dark-mode) .msg-toast-ticker {
         if (btnCorvChase) btnCorvChase.onclick = () => setCameraMode('corv_chase');
         if (btnFollow) btnFollow.onclick = () => setCameraMode('follow');
         if (btnFree) btnFree.onclick = () => setCameraMode('free');
-        if (btnPure2DCam) btnPure2DCam.onclick = () => setCameraMode('pure_2d');
 
         // Dynamic 3P Chase Camera Mouse Wheel & Pinch Zoom
         function is3DCanvasEventTarget(target) {
