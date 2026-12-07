@@ -4885,9 +4885,10 @@ body:not(.dark-mode) .msg-toast-ticker {
                         style="color: var(--text-primary); font-family: var(--font-mono); font-weight: 700;">ArduPlane</span></div>
                 <div class="data-row"><span class="data-label">Flight Mode</span><span id="f_mode" class="data-val"
                         style="color: var(--accent);">UNKNOWN</span></div>
-                <div class="data-row"><span class="data-label">Alt (AMSL)</span><span id="alt" class="data-val">0.0 m</span></div>
-                <div class="data-row"><span class="data-label">Alt (AGL)</span><span id="main-alt-agl" class="data-val">0.0 m</span></div>
-                <div class="data-row"><span class="data-label">Field Elev</span><span id="main-field-elev" class="data-val">0.0 m</span></div>
+                <div class="data-row"><span class="data-label">AMSL</span><span id="alt" class="data-val">0.0 m</span></div>
+                <div class="data-row"><span class="data-label">AGL</span><span id="main-alt-agl" class="data-val">0.0 m</span></div>
+                <div class="data-row"><span class="data-label">Rel Alt</span><span id="main-alt-rel" class="data-val">0.0 m</span></div>
+                <div class="data-row"><span class="data-label">Elevation</span><span id="main-field-elev" class="data-val">0.0 m</span></div>
                 <div class="data-row"><span class="data-label">Airspeed</span><span id="a_spd" class="data-val">0.0 m/s</span></div>
                 <div class="data-row"><span class="data-label">Ground Spd</span><span id="g_spd" class="data-val">0.0 m/s</span></div>
                 <div class="data-row" style="cursor: pointer;" onclick="togglePfdQnhUnit(event)" title="Click to toggle hPa / inHg"><span class="data-label">QNH</span><span id="telemetry-qnh" class="data-val"
@@ -6455,21 +6456,28 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
             }
 
+            let relAlt = null;
+            if (pt && typeof pt.rel_alt === 'number') {
+                relAlt = pt.rel_alt;
+            } else if (typeof currentPlaneAltRel === 'number' && !isNaN(currentPlaneAltRel)) {
+                relAlt = currentPlaneAltRel;
+            } else {
+                relAlt = amsl - fieldElev;
+            }
+
             let agl = null;
             if (typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentAGL === 'number' && !isNaN(currentAGL)) {
                 agl = Math.max(0, currentAGL);
-            } else if (pt && typeof pt.rel_alt === 'number') {
-                agl = Math.max(0, pt.rel_alt);
-            } else if (typeof currentPlaneAltRel === 'number' && !isNaN(currentPlaneAltRel)) {
-                agl = Math.max(0, currentPlaneAltRel);
             } else {
-                agl = Math.max(0, amsl - fieldElev);
+                agl = Math.max(0, relAlt);
             }
 
             const elAmsl = document.getElementById('alt');
             if (elAmsl) elAmsl.innerText = `${amsl.toFixed(1)} m`;
             const elAgl = document.getElementById('main-alt-agl');
             if (elAgl) elAgl.innerText = `${agl.toFixed(1)} m`;
+            const elRel = document.getElementById('main-alt-rel');
+            if (elRel) elRel.innerText = `${relAlt.toFixed(1)} m`;
             const elField = document.getElementById('main-field-elev');
             if (elField) elField.innerText = `${fieldElev.toFixed(1)} m`;
         }
@@ -12342,9 +12350,17 @@ body:not(.dark-mode) .msg-toast-ticker {
         if (btnFree) btnFree.onclick = () => setCameraMode('free');
 
         // Dynamic 3P Chase Camera Mouse Wheel & Pinch Zoom
+        function is3DCanvasEventTarget(target) {
+            if (!target) return false;
+            if (typeof renderer !== 'undefined' && renderer && renderer.domElement) {
+                return target === renderer.domElement;
+            }
+            return false;
+        }
+
         window.addEventListener('wheel', (e) => {
             if (cameraMode === 'corv_chase') {
-                if (e.target && typeof e.target.closest === 'function' && (e.target.closest('.corv-radar-widget') || e.target.closest('#ui-panel') || e.target.closest('#lxnav-mfd-widget'))) return;
+                if (!is3DCanvasEventTarget(e.target)) return;
                 const factor = Math.exp(e.deltaY * 0.0012);
                 corvChaseTargetDist = Math.max(6.0, Math.min(1200.0, corvChaseTargetDist * factor));
             }
@@ -12356,9 +12372,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         window.addEventListener('pointerdown', (e) => {
             if (cameraMode === 'corv_chase') {
-                if (e.target && typeof e.target.closest === 'function' && (e.target.closest('button') || e.target.closest('select') || e.target.closest('input') ||
-                    e.target.closest('#corv-topbar') || e.target.closest('.corv-radar-widget') || e.target.closest('#corv-traffic-panel') ||
-                    e.target.closest('#ui-panel') || e.target.closest('#lxnav-mfd-widget') || e.target.closest('#eis-widget'))) return;
+                if (!is3DCanvasEventTarget(e.target)) return;
                 isPointerDown3P = true;
                 lastPointerX = e.clientX;
                 lastPointerY = e.clientY;
@@ -12382,6 +12396,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         window.addEventListener('dblclick', (e) => {
             if (cameraMode === 'corv_chase') {
+                if (!is3DCanvasEventTarget(e.target)) return;
                 corvChaseTargetDist = 55.0;
                 corvUserYawOffset = 0.0;
                 corvUserPitchOffset = 0.0;
