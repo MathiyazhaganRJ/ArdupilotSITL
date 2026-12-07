@@ -4869,12 +4869,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <circle cx="12" cy="12" r="3"></circle>
             </svg>
         </button>
-        <button class="toolbar-btn" id="btn-toggle-coverage" title="Toggle 2D Survey Coverage Swath (1.0 km Corridor)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="2 2"></rect>
-                <line x1="12" y1="4" x2="12" y2="20"></line>
-            </svg>
-        </button>
         <button class="toolbar-btn" id="btn-toggle-actuators" title="Toggle Outputs Panel [Hotkey 'O']" onclick="toggleActuatorsPanel()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="16" rx="2"></rect>
@@ -5252,32 +5246,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             </div>
 
             <!-- 2D Survey Coverage Swath Card (for 2D in 3D & 3D Terrain) -->
-            <div id="card-coverage-swath" class="data-card" style="margin-bottom: 10px; padding: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <span style="font-size: 10px; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.05em; display: flex; align-items: center; gap: 5px;">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="2 2"></rect><line x1="12" y1="4" x2="12" y2="20"></line></svg>
-                        SURVEY COVERAGE SWATH
-                    </span>
-                    <label style="display: inline-flex; align-items: center; cursor: pointer; gap: 6px;">
-                        <input type="checkbox" id="chk-toggle-coverage-swath" style="accent-color: #00e5ff; width: 14px; height: 14px; cursor: pointer;">
-                        <span id="coverage-swath-status" style="font-size: 9.5px; font-weight: 700; color: var(--text-secondary);">OFF</span>
-                    </label>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-size: 9.5px; color: var(--text-secondary); font-weight: 600;">SWATH WIDTH</span>
-                    <select id="sel-coverage-width" style="background: var(--btn-bg); color: #00e5ff; border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 6px; font-size: 10.5px; font-weight: 700; outline: none; cursor: pointer;">
-                        <option value="500">0.5 km (±250m)</option>
-                        <option value="1000" selected>1.0 km (±500m) - Standard</option>
-                        <option value="2000">2.0 km (±1.0km) - Wide</option>
-                        <option value="3000">3.0 km (±1.5km) - Tactical</option>
-                    </select>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
-                    <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">FLOWN SWATH DATA</span>
-                    <button id="btn-clear-coverage" class="btn-refresh" style="padding: 2px 8px; font-size: 9.5px; font-weight: 700; color: #ff3b30; border-color: rgba(255, 59, 48, 0.35); background: transparent; cursor: pointer;">CLEAR SWATH</button>
-                </div>
-            </div>
-
             <!-- Saved Airfield Presets -->
             <div class="data-card" style="margin-bottom: 10px; padding: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -5370,14 +5338,16 @@ body:not(.dark-mode) .msg-toast-ticker {
                     </div>
                     <div style="grid-column: 1 / -1; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
-                            <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">EN-ROUTE FLIGHT PATH SWATH</span>
-                            <span id="transit-corridor-mode-tag" style="font-size: 8.5px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 229, 255, 0.12); color: #00e5ff; font-weight: 700;">DUAL-ZONE</span>
+                            <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">WAYPOINT CORRIDOR WIDTH</span>
+                            <span id="transit-corridor-mode-tag" style="font-size: 8.5px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 229, 255, 0.12); color: #00e5ff; font-weight: 700;">FROM CENTER</span>
                         </div>
                         <select id="sel-transit-corridor-width" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px;">
-                            <option value="1.0">1.0 km Path Swath (±500m - Ultra-Light / Max FPS)</option>
-                            <option value="1.5">1.5 km Path Swath (±750m - Lightweight)</option>
-                            <option value="2.4" selected>2.4 km Path Swath (±1.2km - Balanced / Crisp)</option>
-                            <option value="3.2">3.2 km Path Swath (±1.6km - Wide Tactical)</option>
+                            <option value="1.0">1.0 km Width (±0.5 km from WP center)</option>
+                            <option value="2.0" selected>2.0 km Width (±1.0 km from WP center)</option>
+                            <option value="3.0">3.0 km Width (±1.5 km from WP center)</option>
+                            <option value="4.0">4.0 km Width (±2.0 km from WP center)</option>
+                            <option value="6.0">6.0 km Width (±3.0 km from WP center)</option>
+                            <option value="10.0">10.0 km Width (±5.0 km from WP center)</option>
                             <option value="full">Full Airspace Radius (Match Terminal Airfield)</option>
                         </select>
                     </div>
@@ -5387,6 +5357,10 @@ body:not(.dark-mode) .msg-toast-ticker {
             <!-- Download and Progress -->
             <div style="margin-bottom: 10px;">
                 <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; padding: 7px 9px; border-radius: 8px; background: var(--btn-bg); border: 1px solid var(--border-color);">
+                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 600; cursor: pointer;">
+                        <span>All Map Formats (Sat + Hybrid + OSM)</span>
+                        <input type="checkbox" id="chk-dl-all-formats" style="accent-color: #ff9f0a; width: 14px; height: 14px; cursor: pointer;">
+                    </label>
                     <label style="display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 600; cursor: pointer;">
                         <span>Include 3D Terrain (DEM z15)</span>
                         <input type="checkbox" id="chk-dl-include-dem" checked style="accent-color: #30d158; width: 14px; height: 14px; cursor: pointer;">
@@ -9390,6 +9364,8 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             const includeDem = document.getElementById('chk-dl-include-dem') ? !!document.getElementById('chk-dl-include-dem').checked : true;
             const includeOverview = document.getElementById('chk-dl-include-overview') ? !!document.getElementById('chk-dl-include-overview').checked : true;
+            const allFormats = document.getElementById('chk-dl-all-formats') ? !!document.getElementById('chk-dl-all-formats').checked : false;
+            const providers = allFormats ? ['esri', 'google', 'google_hybrid', 'osm'] : [cfg.provider || 'esri'];
 
             fetch('/api/cache_region', {
                 method: 'POST',
@@ -9402,6 +9378,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     waypoints: cfg.waypoints || null,
                     zooms: cfg.zooms,
                     provider: cfg.provider,
+                    providers: providers,
                     preset: cfg.folder,
                     include_dem: includeDem,
                     include_overview: includeOverview
@@ -9498,7 +9475,10 @@ body:not(.dark-mode) .msg-toast-ticker {
 
                 const centerLat = (minLat + maxLat) / 2;
                 const centerLon = (minLon + maxLon) / 2;
-                const corridorKm = 1.0; // 1.0 km buffer radius = 2.0 km wide tactical flight corridor (selectable in modal)
+                const rawWidthVal = document.getElementById('sel-transit-corridor-width')?.value || '2.0';
+                const radVal = parseFloat(document.getElementById('map-cache-radius')?.value || 3.0);
+                const totalWidthKm = (rawWidthVal === 'full') ? Math.max(1.0, Math.min(10.0, radVal * 2.0)) : (parseFloat(rawWidthVal) || 2.0);
+                const corridorKm = totalWidthKm / 2.0; // Half-width from waypoint centerline
 
                 // Honor user's explicit map-cache-zoom resolution setting!
                 const zoomVal = document.getElementById('map-cache-zoom')?.value;
@@ -9511,10 +9491,12 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
                 const zooms = Array.from(new Set([optZoom, Math.max(10, optZoom - 1), Math.max(10, optZoom - 2)]));
                 const provider = document.getElementById('sel-map-provider')?.value || 'esri';
+                const allFormats = !!document.getElementById('chk-dl-all-formats')?.checked;
+                const fmtMult = allFormats ? 4 : 1;
 
-                // Accurate corridor tile count estimation for 2.0 km corridor width:
-                const factor = (optZoom >= 18) ? 14.5 : ((optZoom === 17) ? 4.9 : 2.5);
-                const estTiles = Math.max(50, Math.round(totalDistKm * factor));
+                // Accurate corridor tile count estimation scaled by selected corridor width and format count:
+                const factor = (optZoom >= 18) ? (totalWidthKm * 6.5) : ((optZoom === 17) ? (totalWidthKm * 2.45) : (totalWidthKm * 1.2));
+                const estTiles = Math.max(40, Math.round(totalDistKm * factor)) * fmtMult;
                 const estMb = (estTiles * 0.028).toFixed(1);
 
                 openDownloadNameModal({
@@ -9527,7 +9509,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     waypoints: validWps,
                     zooms: zooms,
                     provider: provider,
-                    coverageText: `${validWps.length} Waypoints (${totalDistKm.toFixed(1)} km route, 2.0 km corridor)`,
+                    coverageText: `${validWps.length} Waypoints (${totalDistKm.toFixed(1)} km route, ${totalWidthKm.toFixed(1)} km width${allFormats ? ', All Formats' : ''})`,
                     estText: `~${estTiles.toLocaleString()} tiles (~${estMb} MB) [Zooms ${zooms.join(', ')}]`
                 });
             };
@@ -17738,8 +17720,6 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (reliefCard) reliefCard.style.display = is3DTerrain ? 'block' : 'none';
             const overlayRow = document.getElementById('airspace-overlay-row');
             if (overlayRow) overlayRow.style.display = isPure2D ? 'none' : 'inline-flex';
-            const cardCov = document.getElementById('card-coverage-swath');
-            if (cardCov) cardCov.style.display = isPure2D ? 'none' : 'block';
 
             const status = document.getElementById('terrain-3d-status');
             if (status) {
@@ -17747,16 +17727,8 @@ body:not(.dark-mode) .msg-toast-ticker {
                 status.style.color = is3DTerrain ? 'var(--success)' : 'var(--text-secondary)';
             }
 
-            // Update Survey Coverage Swath visibility and toolbar pill across both 2D in 3D and 3D Terrain
-            const btnCov = document.getElementById('btn-toggle-coverage');
             if (typeof flightCoverageGroup !== 'undefined' && flightCoverageGroup) {
-                const userEnabled = localStorage.getItem('pilot_coverage_swath') === '1';
-                flightCoverageGroup.visible = userEnabled;
-                if (btnCov) {
-                    btnCov.style.opacity = '1.0';
-                    btnCov.style.pointerEvents = 'auto';
-                    btnCov.title = userEnabled ? 'Survey Coverage Swath (Active in 2D & 3D)' : 'Toggle Flown Survey Coverage Swath';
-                }
+                flightCoverageGroup.visible = false;
             }
         }
 
