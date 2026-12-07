@@ -12427,15 +12427,21 @@ body:not(.dark-mode) .msg-toast-ticker {
             return `/tiles/{z}/{x}/{y}.jpg?mode=${mapMode}&provider=${provider}&preset=${encodeURIComponent(activePreset)}&lyrs=s`;
         }
 
+        let pure2DSmoothLat = null;
+        let pure2DSmoothLon = null;
+        let pure2DSmoothHdg = null;
+
         function _buildPure2DAircraftIcon(hdgDeg) {
             const rot = (typeof hdgDeg === 'number' && !isNaN(hdgDeg)) ? hdgDeg : 0;
             return L.divIcon({
                 className: 'mp2d-plane-icon',
-                iconSize: [38, 38],
-                iconAnchor: [19, 19],
-                html: `<svg width="38" height="38" viewBox="0 0 64 64" style="transform: rotate(${rot.toFixed(1)}deg); filter: drop-shadow(0 2px 5px rgba(0,0,0,0.85));">
-                    <path d="M32 4 L37 22 L60 34 L60 40 L37 33 L36 50 L44 56 L44 60 L32 56 L20 60 L20 56 L28 50 L27 33 L4 40 L4 34 L27 22 Z"
-                          fill="#ff3b30" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+                iconSize: [40, 40],
+                iconAnchor: [20, 20],
+                html: `<svg id="mp2d-aircraft-svg" width="40" height="40" viewBox="-20 -26 40 48" style="transform: rotate(${rot.toFixed(1)}deg); transform-origin: 50% 54%; will-change: transform; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));">
+                    <polygon points="0,-22 -14,18 0,8" fill="#c72b27" />
+                    <polygon points="0,-22 0,8 14,18" fill="#ee3424" />
+                    <line x1="0" y1="-22" x2="0" y2="8" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" />
+                    <polygon points="0,-22 14,18 0,8 -14,18" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" />
                 </svg>`
             });
         }
@@ -12501,29 +12507,51 @@ body:not(.dark-mode) .msg-toast-ticker {
             return window.pure2DMap;
         }
 
-        function updatePure2DAircraft() {
+        function stepPure2DAircraft(smooth = true) {
             if (!window.pure2DMap || cameraMode !== 'pure_2d') return;
-            const lat = (typeof currentPlaneLat === 'number' && Math.abs(currentPlaneLat) > 0.001) ? currentPlaneLat : null;
-            const lon = (typeof currentPlaneLon === 'number' && Math.abs(currentPlaneLon) > 0.001) ? currentPlaneLon : null;
-            if (lat === null || lon === null) return;
+            const targetLat = (typeof currentPlaneLat === 'number' && Math.abs(currentPlaneLat) > 0.001) ? currentPlaneLat : null;
+            const targetLon = (typeof currentPlaneLon === 'number' && Math.abs(currentPlaneLon) > 0.001) ? currentPlaneLon : null;
+            if (targetLat === null || targetLon === null) return;
 
-            const hdg = (typeof planeHeading === 'number' && !isNaN(planeHeading)) ? planeHeading : 0;
+            const targetHdg = (typeof planeHeading === 'number' && !isNaN(planeHeading)) ? planeHeading : 0;
+            if (!smooth || pure2DSmoothLat === null || pure2DSmoothLon === null || pure2DSmoothHdg === null ||
+                Math.abs(targetLat - pure2DSmoothLat) > 0.1 || Math.abs(targetLon - pure2DSmoothLon) > 0.1) {
+                pure2DSmoothLat = targetLat;
+                pure2DSmoothLon = targetLon;
+                pure2DSmoothHdg = targetHdg;
+            } else {
+                pure2DSmoothLat += (targetLat - pure2DSmoothLat) * 0.22;
+                pure2DSmoothLon += (targetLon - pure2DSmoothLon) * 0.22;
+                const dHdg = ((targetHdg - pure2DSmoothHdg + 540.0) % 360.0) - 180.0;
+                pure2DSmoothHdg = ((pure2DSmoothHdg + dHdg * 0.22) % 360.0 + 360.0) % 360.0;
+            }
+
             if (pure2DAircraftMarker) {
-                pure2DAircraftMarker.setLatLng([lat, lon]);
-                pure2DAircraftMarker.setIcon(_buildPure2DAircraftIcon(hdg));
+                pure2DAircraftMarker.setLatLng([pure2DSmoothLat, pure2DSmoothLon]);
+                const svgEl = document.getElementById('mp2d-aircraft-svg');
+                if (svgEl) {
+                    svgEl.style.transform = `rotate(${pure2DSmoothHdg.toFixed(1)}deg)`;
+                }
             }
             if (pure2DHeadingLine) {
-                pure2DHeadingLine.setLatLngs([[lat, lon], _destPointLatLon(lat, lon, hdg, 450)]);
+                pure2DHeadingLine.setLatLngs([[pure2DSmoothLat, pure2DSmoothLon], _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, pure2DSmoothHdg, 450)]);
             }
             if (pure2DTargetLine && Array.isArray(missionWaypoints)) {
                 const targetWp = missionWaypoints.find(w => w && w.seq === currentMissionSeq && Math.abs(w.lat) > 0.001);
-                pure2DTargetLine.setLatLngs(targetWp ? [[lat, lon], [targetWp.lat, targetWp.lon]] : []);
+                pure2DTargetLine.setLatLngs(targetWp ? [[pure2DSmoothLat, pure2DSmoothLon], [targetWp.lat, targetWp.lon]] : []);
             }
+            if (pure2DFollowAircraft) {
+                window.pure2DMap.setView([pure2DSmoothLat, pure2DSmoothLon], window.pure2DMap.getZoom(), { animate: false });
+            }
+        }
+
+        function updatePure2DAircraft() {
+            if (!window.pure2DMap || cameraMode !== 'pure_2d') return;
             if (pure2DTrailLine) {
                 pure2DTrailLine.setLatLngs(pure2DFlightTrailLatLngs);
             }
-            if (pure2DFollowAircraft) {
-                window.pure2DMap.panTo([lat, lon], { animate: false });
+            if (pure2DSmoothLat === null) {
+                stepPure2DAircraft(false);
             }
         }
         window.updatePure2DAircraft = updatePure2DAircraft;
@@ -16007,7 +16035,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     camera.lookAt(corvLookAtPos);
                 }
             } else if (cameraMode === 'pure_2d') {
-                // Handled directly by Leaflet #pure-2d-leaflet-map layer
+                stepPure2DAircraft(true);
             } else if (cameraMode === 'follow') {
                 const offset = camera.position.clone().sub(controls.target);
                 controls.target.copy(vtolGroup.position);
