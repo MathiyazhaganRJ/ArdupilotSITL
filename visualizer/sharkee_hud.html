@@ -334,6 +334,77 @@ body:not(.dark-mode) .msg-toast-ticker {
             z-index: 1;
         }
 
+        #pure-2d-leaflet-map {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+            display: none;
+            background: #0b0e14;
+        }
+
+        #pure-2d-controls-pill {
+            position: absolute;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 120;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .pure2d-pill-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 10.5px;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1.3;
+        }
+
+        .pure2d-pill-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .pure2d-pill-btn.active {
+            background: rgba(48, 209, 88, 0.16);
+            border-color: #30d158;
+            color: #30d158;
+        }
+
+        .mp2d-wp-badge {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 800;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+        }
+
         #ui-panel {
             position: absolute;
             top: 20px;
@@ -4540,6 +4611,8 @@ body:not(.dark-mode) .msg-toast-ticker {
             display: none !important;
         }
 </style>
+    <link rel="stylesheet" href="libs/leaflet.css" />
+    <script src="libs/leaflet.js"></script>
     <script src="libs/three.min.js"></script>
     <script>if (typeof THREE === 'undefined') document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
     <script src="libs/OrbitControls.js"></script>
@@ -6266,6 +6339,15 @@ body:not(.dark-mode) .msg-toast-ticker {
     </div>
 
     <div id="canvas-container"></div>
+    <div id="pure-2d-leaflet-map"></div>
+    <div id="pure-2d-controls-pill">
+        <span style="color: #30d158; letter-spacing: 0.4px;">2D MAP</span>
+        <button type="button" class="pure2d-pill-btn" onclick="if(window.pure2DMap)window.pure2DMap.zoomOut()" title="Zoom Out">-</button>
+        <button type="button" class="pure2d-pill-btn" onclick="if(window.pure2DMap)window.pure2DMap.zoomIn()" title="Zoom In">+</button>
+        <button type="button" class="pure2d-pill-btn" id="btn-pure2d-center" onclick="centerPure2DOnAircraft()" title="Center on Aircraft">Center</button>
+        <button type="button" class="pure2d-pill-btn active" id="btn-pure2d-follow" onclick="togglePure2DFollow()" title="Auto-Follow Aircraft">Follow</button>
+        <button type="button" class="pure2d-pill-btn" id="btn-pure2d-layer" onclick="togglePure2DBaseLayer()" title="Switch Satellite / Street">Sat</button>
+    </div>
     <script>
         var missionWaypoints = [];
         try {
@@ -12314,38 +12396,220 @@ body:not(.dark-mode) .msg-toast-ticker {
         let corvUserPitchOffset = 0.0;
         let corvLookAtPos = new THREE.Vector3();
         let _pre2DCameraMode = 'follow';
-        let _pre2DTerrainEnabled = false;
         const btnCorvChase = document.getElementById('btn-corv-chase');
         const btnFollow = document.getElementById('btn-follow');
         const btnFree = document.getElementById('btn-free');
         const btnPure2DCam = document.getElementById('btn-pure-2d-cam');
         const btnPure2DToolbar = document.getElementById('btn-pure-2d-map');
 
-        function _restore3DOrbitControls() {
-            if (typeof controls === 'undefined' || !controls) return;
-            controls.enableRotate = true;
-            controls.enablePan = true;
-            controls.screenSpacePanning = true;
-            controls.minPolarAngle = 0;
-            controls.maxPolarAngle = Math.PI;
-            controls.minAzimuthAngle = -Infinity;
-            controls.maxAzimuthAngle = Infinity;
-            controls.minDistance = 0;
-            controls.maxDistance = Infinity;
-            if (controls.mouseButtons && typeof THREE !== 'undefined' && THREE.MOUSE) {
-                controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+        // Mission Planner-style Pure 2D Whole-World Map Engine (Leaflet, Zero Elevation)
+        window.pure2DMap = null;
+        window.pure2DTileLayer = null;
+        let pure2DFollowAircraft = true;
+        let pure2DBaseMode = 'sat'; // 'sat' | 'street'
+        let pure2DAircraftMarker = null;
+        let pure2DHeadingLine = null;
+        let pure2DTargetLine = null;
+        let pure2DTrailLine = null;
+        let pure2DMissionLine = null;
+        let pure2DWpLayer = null;
+        const pure2DFlightTrailLatLngs = [];
+
+        function _getPure2DTileUrl() {
+            if (pure2DBaseMode === 'street') {
+                return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
             }
-            if (typeof updateModelScale === 'function') updateModelScale();
+            const modeEl = document.getElementById('sel-map-mode');
+            const providerEl = document.getElementById('sel-map-provider');
+            const mapMode = modeEl ? modeEl.value : (localStorage.getItem('pilot_map_mode') || 'auto');
+            const provider = providerEl ? providerEl.value : (localStorage.getItem('pilot_map_provider') || 'esri');
+            const activePreset = (typeof getActivePresetName === 'function') ? getActivePresetName() : 'default';
+            return `/tiles/{z}/{x}/{y}.jpg?mode=${mapMode}&provider=${provider}&preset=${encodeURIComponent(activePreset)}&lyrs=s`;
+        }
+
+        function _buildPure2DAircraftIcon(hdgDeg) {
+            const rot = (typeof hdgDeg === 'number' && !isNaN(hdgDeg)) ? hdgDeg : 0;
+            return L.divIcon({
+                className: 'mp2d-plane-icon',
+                iconSize: [38, 38],
+                iconAnchor: [19, 19],
+                html: `<svg width="38" height="38" viewBox="0 0 64 64" style="transform: rotate(${rot.toFixed(1)}deg); filter: drop-shadow(0 2px 5px rgba(0,0,0,0.85));">
+                    <path d="M32 4 L37 22 L60 34 L60 40 L37 33 L36 50 L44 56 L44 60 L32 56 L20 60 L20 56 L28 50 L27 33 L4 40 L4 34 L27 22 Z"
+                          fill="#ff3b30" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+                </svg>`
+            });
+        }
+
+        function _destPointLatLon(lat, lon, bearingDeg, distMeters) {
+            const R = 6371000.0;
+            const br = bearingDeg * Math.PI / 180.0;
+            const lat1 = lat * Math.PI / 180.0;
+            const lon1 = lon * Math.PI / 180.0;
+            const dR = distMeters / R;
+            const lat2 = Math.asin(Math.sin(lat1) * Math.cos(dR) + Math.cos(lat1) * Math.sin(dR) * Math.cos(br));
+            const lon2 = lon1 + Math.atan2(Math.sin(br) * Math.sin(dR) * Math.cos(lat1), Math.cos(dR) - Math.sin(lat1) * Math.sin(lat2));
+            return [lat2 * 180.0 / Math.PI, lon2 * 180.0 / Math.PI];
+        }
+
+        function ensurePure2DMap() {
+            if (typeof L === 'undefined') return null;
+            const mapDiv = document.getElementById('pure-2d-leaflet-map');
+            if (!mapDiv) return null;
+            if (!window.pure2DMap) {
+                const startLat = (typeof currentPlaneLat === 'number' && Math.abs(currentPlaneLat) > 0.001)
+                    ? currentPlaneLat : ((typeof homeLat === 'number' && homeLat !== null) ? homeLat : 8.3105);
+                const startLon = (typeof currentPlaneLon === 'number' && Math.abs(currentPlaneLon) > 0.001)
+                    ? currentPlaneLon : ((typeof homeLon === 'number' && homeLon !== null) ? homeLon : 77.3137);
+                const map = L.map(mapDiv, {
+                    center: [startLat, startLon],
+                    zoom: 16,
+                    minZoom: 2,
+                    maxZoom: 19,
+                    zoomControl: false,
+                    attributionControl: false
+                });
+                window.pure2DTileLayer = L.tileLayer(_getPure2DTileUrl(), {
+                    minZoom: 2,
+                    maxZoom: 19,
+                    maxNativeZoom: 19
+                }).addTo(map);
+                L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
+
+                pure2DMissionLine = L.polyline([], { color: '#30d158', weight: 2.5, opacity: 0.9 }).addTo(map);
+                pure2DWpLayer = L.layerGroup().addTo(map);
+                pure2DTrailLine = L.polyline(pure2DFlightTrailLatLngs, { color: '#00e5ff', weight: 2.5, opacity: 0.9 }).addTo(map);
+                pure2DHeadingLine = L.polyline([], { color: '#ff3b30', weight: 2, opacity: 0.9 }).addTo(map);
+                pure2DTargetLine = L.polyline([], { color: '#ffb300', weight: 2, dashArray: '6, 6', opacity: 0.9 }).addTo(map);
+                pure2DAircraftMarker = L.marker([startLat, startLon], {
+                    icon: _buildPure2DAircraftIcon(typeof planeHeading === 'number' ? planeHeading : 0),
+                    zIndexOffset: 1000
+                }).addTo(map);
+
+                map.on('dragstart', () => {
+                    if (pure2DFollowAircraft) {
+                        pure2DFollowAircraft = false;
+                        const btnF = document.getElementById('btn-pure2d-follow');
+                        if (btnF) btnF.classList.remove('active');
+                    }
+                });
+                map.on('dblclick', () => centerPure2DOnAircraft());
+
+                window.pure2DMap = map;
+                syncPure2DWaypoints();
+                updatePure2DAircraft();
+            }
+            return window.pure2DMap;
+        }
+
+        function updatePure2DAircraft() {
+            if (!window.pure2DMap || cameraMode !== 'pure_2d') return;
+            const lat = (typeof currentPlaneLat === 'number' && Math.abs(currentPlaneLat) > 0.001) ? currentPlaneLat : null;
+            const lon = (typeof currentPlaneLon === 'number' && Math.abs(currentPlaneLon) > 0.001) ? currentPlaneLon : null;
+            if (lat === null || lon === null) return;
+
+            const hdg = (typeof planeHeading === 'number' && !isNaN(planeHeading)) ? planeHeading : 0;
+            if (pure2DAircraftMarker) {
+                pure2DAircraftMarker.setLatLng([lat, lon]);
+                pure2DAircraftMarker.setIcon(_buildPure2DAircraftIcon(hdg));
+            }
+            if (pure2DHeadingLine) {
+                pure2DHeadingLine.setLatLngs([[lat, lon], _destPointLatLon(lat, lon, hdg, 450)]);
+            }
+            if (pure2DTargetLine && Array.isArray(missionWaypoints)) {
+                const targetWp = missionWaypoints.find(w => w && w.seq === currentMissionSeq && Math.abs(w.lat) > 0.001);
+                pure2DTargetLine.setLatLngs(targetWp ? [[lat, lon], [targetWp.lat, targetWp.lon]] : []);
+            }
+            if (pure2DTrailLine) {
+                pure2DTrailLine.setLatLngs(pure2DFlightTrailLatLngs);
+            }
+            if (pure2DFollowAircraft) {
+                window.pure2DMap.panTo([lat, lon], { animate: false });
+            }
+        }
+        window.updatePure2DAircraft = updatePure2DAircraft;
+
+        function syncPure2DWaypoints() {
+            if (!window.pure2DMap || !pure2DWpLayer) return;
+            pure2DWpLayer.clearLayers();
+            const validWps = (Array.isArray(missionWaypoints) ? missionWaypoints : []).filter(w => w && Math.abs(w.lat) > 0.001 && Math.abs(w.lon) > 0.001);
+            const routePts = [];
+            validWps.forEach((wp) => {
+                routePts.push([wp.lat, wp.lon]);
+                const isHome = (wp.seq === 0);
+                const isActive = (wp.seq === currentMissionSeq);
+                const isPast = (wp.seq < currentMissionSeq);
+                const bg = isHome ? '#ffb300' : (isPast ? '#ff6600' : (isActive ? '#00e5ff' : '#30d158'));
+                const label = isHome ? 'H' : String(wp.seq);
+                const marker = L.marker([wp.lat, wp.lon], {
+                    icon: L.divIcon({
+                        className: '',
+                        iconSize: [22, 22],
+                        iconAnchor: [11, 11],
+                        html: `<div class="mp2d-wp-badge" style="background:${bg};">${label}</div>`
+                    })
+                });
+                marker.bindTooltip(`${isHome ? 'HOME' : 'WP ' + wp.seq} (${Number(wp.alt || 0).toFixed(0)}m)`, { direction: 'top', offset: [0, -10] });
+                marker.addTo(pure2DWpLayer);
+            });
+            if (pure2DMissionLine) {
+                pure2DMissionLine.setLatLngs(routePts);
+            }
+        }
+        window.syncPure2DWaypoints = syncPure2DWaypoints;
+
+        function centerPure2DOnAircraft() {
+            const map = ensurePure2DMap();
+            if (!map) return;
+            const lat = (typeof currentPlaneLat === 'number' && Math.abs(currentPlaneLat) > 0.001)
+                ? currentPlaneLat : ((typeof homeLat === 'number' && homeLat !== null) ? homeLat : 8.3105);
+            const lon = (typeof currentPlaneLon === 'number' && Math.abs(currentPlaneLon) > 0.001)
+                ? currentPlaneLon : ((typeof homeLon === 'number' && homeLon !== null) ? homeLon : 77.3137);
+            pure2DFollowAircraft = true;
+            const btnF = document.getElementById('btn-pure2d-follow');
+            if (btnF) btnF.classList.add('active');
+            map.setView([lat, lon], Math.max(map.getZoom(), 15), { animate: true });
+        }
+        window.centerPure2DOnAircraft = centerPure2DOnAircraft;
+
+        function togglePure2DFollow() {
+            pure2DFollowAircraft = !pure2DFollowAircraft;
+            const btnF = document.getElementById('btn-pure2d-follow');
+            if (btnF) btnF.classList.toggle('active', pure2DFollowAircraft);
+            if (pure2DFollowAircraft) updatePure2DAircraft();
+        }
+        window.togglePure2DFollow = togglePure2DFollow;
+
+        function togglePure2DBaseLayer() {
+            pure2DBaseMode = (pure2DBaseMode === 'sat') ? 'street' : 'sat';
+            const btnL = document.getElementById('btn-pure2d-layer');
+            if (btnL) btnL.textContent = (pure2DBaseMode === 'sat') ? 'Sat' : 'Street';
+            if (window.pure2DTileLayer) {
+                window.pure2DTileLayer.setUrl(_getPure2DTileUrl());
+            }
+        }
+        window.togglePure2DBaseLayer = togglePure2DBaseLayer;
+
+        function showPure2DMap(show) {
+            const mapEl = document.getElementById('pure-2d-leaflet-map');
+            const pillEl = document.getElementById('pure-2d-controls-pill');
+            if (mapEl) mapEl.style.display = show ? 'block' : 'none';
+            if (pillEl) pillEl.style.display = show ? 'flex' : 'none';
+            if (show) {
+                const map = ensurePure2DMap();
+                if (map) {
+                    setTimeout(() => {
+                        map.invalidateSize();
+                        syncPure2DWaypoints();
+                        updatePure2DAircraft();
+                    }, 30);
+                }
+            }
         }
 
         function setCameraMode(mode) {
             const prevMode = cameraMode;
             if (mode === 'pure_2d' && prevMode !== 'pure_2d') {
                 _pre2DCameraMode = prevMode;
-                _pre2DTerrainEnabled = (typeof terrain3DEnabled !== 'undefined') ? !!terrain3DEnabled : false;
-            }
-            if (prevMode === 'pure_2d' && mode !== 'pure_2d') {
-                _restore3DOrbitControls();
             }
 
             cameraMode = mode;
@@ -12360,47 +12624,33 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             if (typeof controls !== 'undefined' && typeof vtolGroup !== 'undefined') {
                 if (mode === 'pure_2d') {
-                    if (typeof terrain3DEnabled !== 'undefined' && terrain3DEnabled && typeof setTerrain3DMode === 'function') {
-                        setTerrain3DMode(false);
-                    }
-                    controls.enabled = true;
-                    controls.enableRotate = false;
-                    controls.enablePan = true;
-                    controls.screenSpacePanning = false;
-                    controls.minPolarAngle = 0;
-                    controls.maxPolarAngle = 0.001;
-                    controls.minAzimuthAngle = 0;
-                    controls.maxAzimuthAngle = 0;
-                    controls.minDistance = 40;
-                    controls.maxDistance = 8000;
-                    if (controls.mouseButtons && typeof THREE !== 'undefined' && THREE.MOUSE) {
-                        controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
-                    }
-                    controls.target.copy(vtolGroup.position);
-                    camera.position.set(vtolGroup.position.x, vtolGroup.position.y + 420.0, vtolGroup.position.z + 0.01);
-                    controls.update();
-                } else if (mode === 'corv_chase') {
                     controls.enabled = false;
-                    corvChaseTargetDist = 55.0;
-                    corvUserYawOffset = 0.0;
-                    corvUserPitchOffset = 0.0;
-                    corvLookAtPos.copy(vtolGroup.position);
-                    const yaw = vtolGroup.rotation.y || 0;
-                    camera.position.set(
-                        vtolGroup.position.x - Math.sin(yaw) * 55.0,
-                        vtolGroup.position.y + 24.0,
-                        vtolGroup.position.z - Math.cos(yaw) * 55.0
-                    );
-                    camera.lookAt(vtolGroup.position);
-                } else if (mode === 'follow') {
-                    controls.enabled = true;
-                    controls.target.copy(vtolGroup.position);
-                    camera.position.set(vtolGroup.position.x, vtolGroup.position.y + 16.0, vtolGroup.position.z + 32.0);
-                    controls.update();
+                    showPure2DMap(true);
                 } else {
-                    controls.enabled = true;
-                    controls.target.copy(vtolGroup.position);
-                    controls.update();
+                    showPure2DMap(false);
+                    if (mode === 'corv_chase') {
+                        controls.enabled = false;
+                        corvChaseTargetDist = 55.0;
+                        corvUserYawOffset = 0.0;
+                        corvUserPitchOffset = 0.0;
+                        corvLookAtPos.copy(vtolGroup.position);
+                        const yaw = vtolGroup.rotation.y || 0;
+                        camera.position.set(
+                            vtolGroup.position.x - Math.sin(yaw) * 55.0,
+                            vtolGroup.position.y + 24.0,
+                            vtolGroup.position.z - Math.cos(yaw) * 55.0
+                        );
+                        camera.lookAt(vtolGroup.position);
+                    } else if (mode === 'follow') {
+                        controls.enabled = true;
+                        controls.target.copy(vtolGroup.position);
+                        camera.position.set(vtolGroup.position.x, vtolGroup.position.y + 16.0, vtolGroup.position.z + 32.0);
+                        controls.update();
+                    } else {
+                        controls.enabled = true;
+                        controls.target.copy(vtolGroup.position);
+                        controls.update();
+                    }
                 }
             }
         }
@@ -12409,17 +12659,14 @@ body:not(.dark-mode) .msg-toast-ticker {
         function togglePure2DMapMode() {
             if (cameraMode === 'pure_2d') {
                 const restoreMode = (_pre2DCameraMode && _pre2DCameraMode !== 'pure_2d') ? _pre2DCameraMode : 'follow';
-                if (_pre2DTerrainEnabled && typeof setTerrain3DMode === 'function' && !terrain3DEnabled) {
-                    setTerrain3DMode(true);
-                }
                 setCameraMode(restoreMode);
                 if (typeof showTacticalAlert === 'function') {
-                    showTacticalAlert("CAMERA: 3D VIEW RESTORED", 1400);
+                    showTacticalAlert("3D VIEW RESTORED", 1400);
                 }
             } else {
                 setCameraMode('pure_2d');
                 if (typeof showTacticalAlert === 'function') {
-                    showTacticalAlert("PURE 2D MAP VIEW (DRAG TO PAN, SCROLL TO ZOOM, DBL-CLICK TO CENTER)", 2000);
+                    showTacticalAlert("PURE 2D WORLD MAP (DRAG TO PAN, SCROLL TO ZOOM)", 1800);
                 }
             }
         }
@@ -14478,6 +14725,9 @@ body:not(.dark-mode) .msg-toast-ticker {
         function renderWaypoints3D() {
             window.currentMissionSeq = currentMissionSeq;
             window.renderWaypoints3D = renderWaypoints3D;
+            if (typeof syncPure2DWaypoints === 'function') {
+                syncPure2DWaypoints();
+            }
             if (typeof waypointGroup !== 'undefined' && waypointGroup) {
                 waypointGroup.visible = !!waypointsVisible;
             }
@@ -15177,6 +15427,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 if (hdg < 0) hdg += 360;
                 planeHeading = hdg;
                 updateCompass();
+                if (typeof updatePure2DAircraft === 'function') updatePure2DAircraft();
             } else if (data.type === 'GLOBAL_POSITION_INT') {
                 if (data.alt !== undefined) currentPlaneAltMSL = data.alt / 1000.0;
                 if (data.relative_alt !== undefined) currentPlaneAltRel = data.relative_alt / 1000.0;
@@ -15193,6 +15444,14 @@ body:not(.dark-mode) .msg-toast-ticker {
                     currentPlaneLon = data.lon;
                     window.currentPlaneLat = data.lat;
                     window.currentPlaneLon = data.lon;
+                    if (Array.isArray(pure2DFlightTrailLatLngs)) {
+                        const lastPt = pure2DFlightTrailLatLngs[pure2DFlightTrailLatLngs.length - 1];
+                        if (!lastPt || Math.abs(lastPt[0] - data.lat) > 0.00004 || Math.abs(lastPt[1] - data.lon) > 0.00004) {
+                            pure2DFlightTrailLatLngs.push([data.lat, data.lon]);
+                            if (pure2DFlightTrailLatLngs.length > 5000) pure2DFlightTrailLatLngs.shift();
+                        }
+                        if (typeof updatePure2DAircraft === 'function') updatePure2DAircraft();
+                    }
 
                     // Track Cumulative Flight Distance
                     if (typeof livePrevLat === 'number' && typeof livePrevLng === 'number') {
@@ -15748,18 +16007,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     camera.lookAt(corvLookAtPos);
                 }
             } else if (cameraMode === 'pure_2d') {
-                const dx = vtolGroup.position.x - lastPlanePos.x;
-                const dz = vtolGroup.position.z - lastPlanePos.z;
-                controls.target.x += dx;
-                controls.target.z += dz;
-                controls.target.y = vtolGroup.position.y;
-                camera.position.x += dx;
-                camera.position.z += dz;
-                const userScale = parseFloat(document.getElementById('scale_input')?.value) || 1.0;
-                const camAltDiff = Math.max(40.0, camera.position.y - vtolGroup.position.y);
-                const mapScale = Math.max(userScale, Math.min(8.0, camAltDiff * 0.012));
-                vtolGroup.scale.set(mapScale, mapScale, mapScale);
-                controls.update();
+                // Handled directly by Leaflet #pure-2d-leaflet-map layer
             } else if (cameraMode === 'follow') {
                 const offset = camera.position.clone().sub(controls.target);
                 controls.target.copy(vtolGroup.position);
@@ -17394,6 +17642,12 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
             if (typeof forceSyncWaypoints === 'function' && typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
                 forceSyncWaypoints();
+            }
+            if (window.pure2DMap) {
+                window.pure2DMap.invalidateSize();
+                if (window.pure2DTileLayer) window.pure2DTileLayer.setUrl(_getPure2DTileUrl());
+                if (typeof syncPure2DWaypoints === 'function') syncPure2DWaypoints();
+                if (typeof updatePure2DAircraft === 'function') updatePure2DAircraft();
             }
             if (typeof showTacticalAlert === 'function') {
                 showTacticalAlert("MAP TILES & WAYPOINTS REFRESHED", 1600);
