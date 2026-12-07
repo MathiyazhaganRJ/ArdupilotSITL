@@ -2230,6 +2230,13 @@ def check_internet_reachability():
         is_online = False
     return is_online
 
+_TILE_PROVIDER_META = {
+    'esri': {'suffix': '_esri.jpg', 'candidates': ['_esri.jpg', '.jpg'], 'mime': 'image/jpeg'},
+    'google': {'suffix': '_google.jpg', 'candidates': ['_google.jpg'], 'mime': 'image/jpeg'},
+    'google_hybrid': {'suffix': '_google_hybrid.jpg', 'candidates': ['_google_hybrid.jpg'], 'mime': 'image/jpeg'},
+    'osm': {'suffix': '_osm.png', 'candidates': ['_osm.png'], 'mime': 'image/png'},
+}
+
 def fetch_tile(z, x, y, provider='esri', lyrs='s'):
     if not check_internet_reachability():
         return None
@@ -2244,12 +2251,15 @@ def fetch_tile(z, x, y, provider='esri', lyrs='s'):
         elif provider == 'google_hybrid':
             mt = abs(x + y) % 4
             url = f"https://mt{mt}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
+        elif provider == 'osm':
+            url = f"https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         else: # google satellite
             mt = abs(x + y) % 4
             url = f"https://mt{mt}.google.com/vt/lyrs={lyrs}&x={x}&y={y}&z={z}"
-            
+
+        req_headers = {'User-Agent': 'ArdupilotSITL-Visualizer/1.0 (Desktop GCS)'} if provider == 'osm' else None
         if _has_requests and tile_http_session:
-            resp = tile_http_session.get(url, timeout=3.5)
+            resp = tile_http_session.get(url, timeout=4.0, headers=req_headers)
             if resp.status_code == 200:
                 data = resp.content
                 if len(data) == 2521 and provider == 'esri':
@@ -2264,7 +2274,8 @@ def fetch_tile(z, x, y, provider='esri', lyrs='s'):
                     return None
                 return data
         else:
-            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
+            hdrs = req_headers or {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+            req = urllib.request.Request(url, headers=hdrs)
             with urllib.request.urlopen(req, timeout=5) as resp:
                 if resp.status == 200:
                     data = resp.read()
@@ -2391,11 +2402,23 @@ def sanitize_preset_folder(preset_name):
         return "My_Home_Airfield"
     return clean if clean else "My_Home_Airfield"
 
-def run_precache_worker(lat, lon, radius_km, zoom_levels, provider='esri', preset='default', waypoints=None, corridor_km=3.0):
+def run_precache_worker(lat, lon, radius_km, zoom_levels, provider='esri', preset='default', waypoints=None, corridor_km=3.0, include_dem=True, include_overview=True):
     global precache_state
     precache_state["is_downloading"] = True
     precache_state["status"] = "Calculating tiles..."
-    
+
+    if provider not in _TILE_PROVIDER_META:
+        provider = 'esri'
+    p_meta = _TILE_PROVIDER_META[provider]
+
+    effective_zooms = sorted({int(z) for z in (zoom_levels or [17]) if 1 <= int(z) <= 20})
+    if include_overview and effective_zooms:
+        max_z = max(effective_zooms)
+        for oz in (12, 13, 14, 15):
+            if oz < max_z and oz not in effective_zooms:
+                effective_zooms.append(oz)
+        effective_zooms.sort()
+
     preset_folder = sanitize_preset_folder(preset)
     target_cache_dir = os.path.join(tile_cache_dir, preset_folder)
     os.makedirs(target_cache_dir, exist_ok=True)
@@ -2404,11 +2427,11 @@ def run_precache_worker(lat, lon, radius_km, zoom_levels, provider='esri', prese
     is_corridor = bool(waypoints and isinstance(waypoints, list) and len(waypoints) > 1)
     if is_corridor:
         tile_set = set()
-        for z in zoom_levels:
+        for z in effective_zooms:
             tile_set.update(get_tiles_for_waypoints(waypoints, corridor_km, z))
         all_tiles = list(tile_set)
     else:
-        for z in zoom_levels:
+        for z in effective_zooms:
             all_tiles.extend(get_tiles_for_radius(lat, lon, radius_km, z))
 
     total = len(all_tiles)
@@ -2435,7 +2458,7 @@ def run_precache_worker(lat, lon, radius_km, zoom_levels, provider='esri', prese
                         except Exception:
                             pass
                     if (provider in ('google', 'google_hybrid') and sub_prov in ('google', 'google_hybrid')) or \
-                       (provider == 'esri' and sub_prov == 'esri'):
+                       (provider == sub_prov):
                         search_dirs.append(s_path)
         except Exception:
             pass
@@ -2446,42 +2469,36 @@ def run_precache_worker(lat, lon, radius_km, zoom_levels, provider='esri', prese
     def proc_tile(tile_info):
         z, x, y = tile_info
 
-        # 1. ALWAYS pre-cache DEM elevation tile for 3D terrain
-        try:
-            dem_z = min(z, 15)
-            zoom_diff = z - dem_z
-            dem_x = x >> zoom_diff
-            dem_y = y >> zoom_diff
-            dem_file = os.path.join(dem_cache_dir, f"{dem_z}_{dem_x}_{dem_y}.png")
-            if not os.path.exists(dem_file) or os.path.getsize(dem_file) <= 100:
-                dem_bytes = fetch_dem_tile(dem_z, dem_x, dem_y)
-                if dem_bytes and len(dem_bytes) > 100:
-                    with open(dem_file, 'wb') as df:
-                        df.write(dem_bytes)
-            # Also ensure parent LOD 11 & 12 DEM tiles are cached for seamless regional fallback
-            for pz in (12, 11):
-                if pz < dem_z:
-                    p_dz = dem_z - pz
-                    p_x = dem_x >> p_dz
-                    p_y = dem_y >> p_dz
-                    p_file = os.path.join(dem_cache_dir, f"{pz}_{p_x}_{p_y}.png")
-                    if not os.path.exists(p_file):
-                        p_b = fetch_dem_tile(pz, p_x, p_y)
-                        if p_b and len(p_b) > 100:
-                            with open(p_file, 'wb') as pf:
-                                pf.write(p_b)
-        except Exception:
-            pass
+        # 1. Pre-cache DEM elevation tile for 3D terrain when requested
+        if include_dem:
+            try:
+                dem_z = min(z, 15)
+                zoom_diff = z - dem_z
+                dem_x = x >> zoom_diff
+                dem_y = y >> zoom_diff
+                dem_file = os.path.join(dem_cache_dir, f"{dem_z}_{dem_x}_{dem_y}.png")
+                if not os.path.exists(dem_file) or os.path.getsize(dem_file) <= 100:
+                    dem_bytes = fetch_dem_tile(dem_z, dem_x, dem_y)
+                    if dem_bytes and len(dem_bytes) > 100:
+                        with open(dem_file, 'wb') as df:
+                            df.write(dem_bytes)
+                # Also ensure parent LOD 11 & 12 DEM tiles are cached for seamless regional fallback
+                for pz in (12, 11):
+                    if pz < dem_z:
+                        p_dz = dem_z - pz
+                        p_x = dem_x >> p_dz
+                        p_y = dem_y >> p_dz
+                        p_file = os.path.join(dem_cache_dir, f"{pz}_{p_x}_{p_y}.png")
+                        if not os.path.exists(p_file):
+                            p_b = fetch_dem_tile(pz, p_x, p_y)
+                            if p_b and len(p_b) > 100:
+                                with open(p_file, 'wb') as pf:
+                                    pf.write(p_b)
+            except Exception:
+                pass
 
-        if provider == 'google':
-            tile_filename = f"{z}_{x}_{y}_google.jpg"
-            target_names = [f"{z}_{x}_{y}_google.jpg"]
-        elif provider == 'google_hybrid':
-            tile_filename = f"{z}_{x}_{y}_google_hybrid.jpg"
-            target_names = [f"{z}_{x}_{y}_google_hybrid.jpg"]
-        else: # esri default
-            tile_filename = f"{z}_{x}_{y}_esri.jpg"
-            target_names = [f"{z}_{x}_{y}_esri.jpg", f"{z}_{x}_{y}.jpg"]
+        tile_filename = f"{z}_{x}_{y}{p_meta['suffix']}"
+        target_names = p_meta['candidates']
 
         tile_path = os.path.join(target_cache_dir, tile_filename)
 
@@ -2509,12 +2526,13 @@ def run_precache_worker(lat, lon, radius_km, zoom_levels, provider='esri', prese
                 pass
         return 'FAILED'
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+    max_workers = 4 if provider == 'osm' else 10
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
         for idx, res in enumerate(executor.map(proc_tile, all_tiles), start=1):
             if res == 'DOWNLOADED': precache_state["downloaded"] += 1
             elif res == 'CACHED': precache_state["cached"] += 1
             else: precache_state["failed"] += 1
-            precache_state["progress_pct"] = int((idx / total) * 100)
+            precache_state["progress_pct"] = int((idx / total) * 100) if total > 0 else 100
 
     precache_state["is_downloading"] = False
     precache_state["status"] = f"Complete: {precache_state['downloaded'] + precache_state['cached']}/{total} tiles ready in {preset_folder}/"
@@ -2529,7 +2547,9 @@ def run_precache_worker(lat, lon, radius_km, zoom_levels, provider='esri', prese
         "lat": lat,
         "lon": lon,
         "radius_km": radius_km,
-        "zooms": zoom_levels,
+        "zooms": effective_zooms,
+        "include_dem": include_dem,
+        "include_overview": include_overview,
         "provider": provider,
         "tiles_cached": precache_state["downloaded"] + precache_state["cached"],
         "updated_at": time.time()
@@ -2547,16 +2567,12 @@ def find_or_synthesize_tile(z, x, y, provider='esri', preset='default', mode='au
     from the closest available parent zoom tile using PIL crop & bilinear resize.
     Guarantees zero 404s and seamless LOD display.
     """
-    if provider == 'google':
-        pref_suffix = '_google.jpg'
-        candidate_suffixes = ['_google.jpg']
-    elif provider == 'google_hybrid':
-        pref_suffix = '_google_hybrid.jpg'
-        candidate_suffixes = ['_google_hybrid.jpg']
-    else:
+    if provider not in _TILE_PROVIDER_META:
         provider = 'esri'
-        pref_suffix = '_esri.jpg'
-        candidate_suffixes = ['_esri.jpg']
+    p_meta = _TILE_PROVIDER_META[provider]
+    pref_suffix = p_meta['suffix']
+    candidate_suffixes = p_meta['candidates']
+    tile_mime = p_meta['mime']
 
     preset_folder = sanitize_preset_folder(preset)
     preset_dir = os.path.join(tile_cache_dir, preset_folder)
@@ -2578,7 +2594,7 @@ def find_or_synthesize_tile(z, x, y, provider='esri', preset='default', mode='au
                         except Exception:
                             pass
                     if (provider in ('google', 'google_hybrid') and sub_prov in ('google', 'google_hybrid')) or \
-                       (provider == 'esri' and sub_prov == 'esri'):
+                       (provider == sub_prov):
                         search_dirs.append(s_path)
         except Exception:
             pass
@@ -2593,20 +2609,20 @@ def find_or_synthesize_tile(z, x, y, provider='esri', preset='default', mode='au
             if os.path.exists(cand) and os.path.getsize(cand) > 100 and os.path.getsize(cand) != 2521:
                 try:
                     with open(cand, 'rb') as f:
-                        return f.read(), 'image/jpeg'
+                        return f.read(), tile_mime
                 except Exception:
                     pass
 
     # 1b. If in offline mode, accept cached tile strictly within requested provider family
     if mode == 'offline' or not check_internet_reachability():
-        offline_suffixes = candidate_suffixes if provider in ('google', 'google_hybrid') else ['_esri.jpg', '.jpg']
+        offline_suffixes = candidate_suffixes
         for sdir in search_dirs:
             for suff in offline_suffixes:
                 cand = os.path.join(sdir, f"{z}_{x}_{y}{suff}")
                 if os.path.exists(cand) and os.path.getsize(cand) > 100 and os.path.getsize(cand) != 2521:
                     try:
                         with open(cand, 'rb') as f:
-                            return f.read(), 'image/jpeg'
+                            return f.read(), tile_mime
                     except Exception:
                         pass
 
@@ -2620,7 +2636,7 @@ def find_or_synthesize_tile(z, x, y, provider='esri', preset='default', mode='au
                     f.write(data)
             except Exception:
                 pass
-            return data, 'image/jpeg'
+            return data, tile_mime
 
     # 3. Dynamic LOD Parent Zoom Synthesis (for offline mode or when remote fetch fails)
     # If the user has Zoom 17 cached, and requests Zoom 18, 19, 20 or Zoom 16, 15:
@@ -3245,10 +3261,12 @@ def start_http_server():
                     zooms = data.get('zooms', [17])
                     provider = data.get('provider', 'esri')
                     preset = data.get('preset', 'default')
+                    include_dem = bool(data.get('include_dem', True))
+                    include_overview = bool(data.get('include_overview', True))
                     if not precache_state["is_downloading"]:
                         threading.Thread(
                             target=run_precache_worker,
-                            args=(lat, lon, radius, zooms, provider, preset, waypoints, corridor_km),
+                            args=(lat, lon, radius, zooms, provider, preset, waypoints, corridor_km, include_dem, include_overview),
                             daemon=True
                         ).start()
                     self.send_response(200)

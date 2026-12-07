@@ -5153,47 +5153,110 @@ body:not(.dark-mode) .msg-toast-ticker {
             </div>
         </div>
 
-        <!-- Tab 2: Airspace Range, Presets & Latest Satellite Imagery -->
+        <!-- Tab 2: Unified Airspace, 3-Mode Map Settings & Offline Downloads -->
         <div id="panel-view-airspace" style="display: none;">
-            <!-- Dedicated Map Mode Selector (2D Flat Satellite Map vs 3D Topography) -->
+            <!-- Card 1: Map Environment & Source (Pure 2D / 2D in 3D / 3D Terrain) -->
             <div class="data-card" style="margin-bottom: 10px; padding: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <span style="font-size: 10px; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.05em;">
-                        MAP DISPLAY MODE
+                        MAP ENVIRONMENT
                     </span>
-                    <span id="active-map-badge" style="font-size: 9.5px; font-weight: 700; color: #30d158;">3D TOPOGRAPHY</span>
+                    <span id="active-map-badge" style="font-size: 9.5px; font-weight: 700; color: #30d158;">3D TERRAIN</span>
                 </div>
-                <div style="display: flex; gap: 6px;">
-                    <button id="btn-set-mode-2d" class="btn-refresh" style="flex: 1; padding: 6px 8px; font-size: 11px; font-weight: 700; justify-content: center;">
-                        2D FLAT MAP
+                <div style="display: flex; gap: 5px; margin-bottom: 8px;">
+                    <button id="btn-set-mode-pure2d" class="btn-refresh" style="flex: 1; padding: 6px 4px; font-size: 10.5px; font-weight: 700; justify-content: center;" title="Whole-world flat 2D map (Hotkey '2')">
+                        Pure 2D
                     </button>
-                    <button id="btn-set-mode-3d" class="btn-refresh" style="flex: 1; padding: 6px 8px; font-size: 11px; font-weight: 700; justify-content: center; border-color: #30d158; color: #30d158; background: rgba(48, 209, 88, 0.12);">
-                        3D TOPOGRAPHY
+                    <button id="btn-set-mode-2d" class="btn-refresh" style="flex: 1; padding: 6px 4px; font-size: 10.5px; font-weight: 700; justify-content: center;" title="Flat satellite ground in 3D scene">
+                        2D in 3D
+                    </button>
+                    <button id="btn-set-mode-3d" class="btn-refresh" style="flex: 1; padding: 6px 4px; font-size: 10.5px; font-weight: 700; justify-content: center; border-color: #30d158; color: #30d158; background: rgba(48, 209, 88, 0.12);" title="3D topographic DEM terrain">
+                        3D Terrain
                     </button>
                 </div>
-                <button id="btn-airspace-refresh-all" class="btn-refresh" onclick="refreshAllMapAndWaypoints()" style="width: 100%; margin-top: 6px; padding: 6px 8px; font-size: 11px; font-weight: 700; justify-content: center;" title="Rebuild all map tiles and reload mission waypoints">
-                    REFRESH MAP &amp; WAYPOINTS
-                </button>
+
+                <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">MAP SOURCE</span>
+                        <span id="map-net-badge" style="font-size: 9.5px; font-weight: 700; color: var(--success); display: inline-flex; align-items: center; gap: 4px;">
+                            <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block;"></span>
+                            ONLINE LIVE
+                        </span>
+                    </div>
+                    <select id="sel-map-provider" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px; font-weight: 600;">
+                        <option value="esri" selected>ESRI World Imagery (Satellite)</option>
+                        <option value="google">Google Satellite (Photographic)</option>
+                        <option value="google_hybrid">Google Hybrid (Satellite + Roads)</option>
+                        <option value="osm">OpenStreetMap (Street Map)</option>
+                    </select>
+                    <select id="sel-map-mode" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px; font-weight: 600;">
+                        <option value="auto" selected>Online Stream + Cache (Auto)</option>
+                        <option value="direct">Direct Online (Bypass Disk)</option>
+                        <option value="offline">Offline Only (Disk Cache)</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <label id="airspace-overlay-row" style="flex: 1; display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; cursor: pointer;">
+                        <input type="checkbox" id="chk-toggle-map-vis" checked style="accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer;">
+                        <span>Map Overlay</span>
+                        <span id="map-vis-status" style="font-size: 9.5px; font-weight: 700; color: var(--success); display:none;">ACTIVE</span>
+                    </label>
+                    <button id="btn-airspace-refresh-all" class="btn-refresh" onclick="refreshAllMapAndWaypoints()" style="padding: 5px 10px; font-size: 10.5px; font-weight: 700; justify-content: center;" title="Rebuild active map tiles and reload mission waypoints">
+                        Refresh Map &amp; WPT
+                    </button>
+                </div>
             </div>
 
-            <!-- Satellite Map Visibility Toggle Switch -->
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; margin-bottom: 10px; background: var(--btn-bg); border: 1px solid var(--border-color); border-radius: 8px;">
-                <span style="font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 6px;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                    Satellite Imagery Overlay
-                </span>
-                <label style="display: inline-flex; align-items: center; cursor: pointer; gap: 6px;">
-                    <input type="checkbox" id="chk-toggle-map-vis" checked style="accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer;">
-                    <span id="map-vis-status" style="font-size: 10px; font-weight: 700; color: var(--success);">ACTIVE</span>
-                </label>
+            <!-- Card 2: Context-Aware Mode Options -->
+            <div id="airspace-pure2d-options" class="data-card" style="display: none; margin-bottom: 10px; padding: 10px;">
+                <div style="font-size: 10px; color: var(--accent); font-weight: 700; letter-spacing: 0.05em; margin-bottom: 8px;">PURE 2D MAP OPTIONS</div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; cursor: pointer;">
+                        <span>Auto-Follow Aircraft</span>
+                        <input type="checkbox" id="chk-pure2d-follow" checked style="accent-color: #30d158; width: 14px; height: 14px; cursor: pointer;">
+                    </label>
+                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; cursor: pointer;">
+                        <span>Heading &amp; Target Vectors</span>
+                        <input type="checkbox" id="chk-pure2d-vectors" checked style="accent-color: #00e5ff; width: 14px; height: 14px; cursor: pointer;">
+                    </label>
+                </div>
             </div>
 
-            <!-- 2D Survey Coverage Swath Card -->
+            <div id="airspace-3d-relief-card" class="data-card" style="margin-bottom: 10px; padding: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 10px; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.05em; display: flex; align-items: center; gap: 5px;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+                        3D TERRAIN OPTIONS
+                    </span>
+                    <span id="terrain-3d-status" style="font-size: 9.5px; font-weight: 700; color: var(--success);">3D ACTIVE</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                    <div>
+                        <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">RELIEF SCALE</span>
+                        <select id="sel-terrain-scale" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px; font-weight: 600;">
+                            <option value="1.0" selected>1.0x (True 1:1 Scale)</option>
+                            <option value="1.15">1.15x (Natural Realism)</option>
+                            <option value="1.5">1.5x (Mountain Accent)</option>
+                            <option value="2.0">2.0x (High Relief)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">RENDER STYLE</span>
+                        <select id="sel-terrain-style" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px; font-weight: 600;">
+                            <option value="satellite" selected>Satellite Imagery</option>
+                            <option value="wireframe">Wireframe Contours</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2D Survey Coverage Swath Card (for 2D in 3D & 3D Terrain) -->
             <div id="card-coverage-swath" class="data-card" style="margin-bottom: 10px; padding: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <span style="font-size: 10px; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.05em; display: flex; align-items: center; gap: 5px;">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="2 2"></rect><line x1="12" y1="4" x2="12" y2="20"></line></svg>
-                        2D SURVEY COVERAGE SWATH
+                        SURVEY COVERAGE SWATH
                     </span>
                     <label style="display: inline-flex; align-items: center; cursor: pointer; gap: 6px;">
                         <input type="checkbox" id="chk-toggle-coverage-swath" style="accent-color: #00e5ff; width: 14px; height: 14px; cursor: pointer;">
@@ -5212,67 +5275,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
                     <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">FLOWN SWATH DATA</span>
                     <button id="btn-clear-coverage" class="btn-refresh" style="padding: 2px 8px; font-size: 9.5px; font-weight: 700; color: #ff3b30; border-color: rgba(255, 59, 48, 0.35); background: transparent; cursor: pointer;">CLEAR SWATH</button>
-                </div>
-            </div>
-
-            <!-- 3D Topographic DEM Elevation (Corv-GCS Engine) -->
-            <div class="data-card" style="margin-bottom: 10px; padding: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <span style="font-size: 10px; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.05em; display: flex; align-items: center; gap: 5px;">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
-                        3D TOPOGRAPHY (DEM)
-                    </span>
-                    <label style="display: inline-flex; align-items: center; cursor: pointer; gap: 6px;">
-                        <input type="checkbox" id="chk-toggle-terrain-3d" checked style="accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer;">
-                        <span id="terrain-3d-status" style="font-size: 9.5px; font-weight: 700; color: var(--success);">3D ACTIVE</span>
-                    </label>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                    <div>
-                        <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">RELIEF SCALE</span>
-                        <select id="sel-terrain-scale" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px; font-weight: 600;">
-                            <option value="1.0" selected>1.0x (True 1:1 Physical Scale)</option>
-                            <option value="1.15">1.15x (Corv-GCS Natural Realism)</option>
-                            <option value="1.5">1.5x (Subtle Mountain Accent)</option>
-                            <option value="2.0">2.0x (High Relief Exaggerated)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">RENDER STYLE</span>
-                        <select id="sel-terrain-style" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px; font-weight: 600;">
-                            <option value="satellite" selected>Satellite Imagery</option>
-                            <option value="wireframe">Wireframe Contours</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Imagery Provider & Streaming Mode -->
-            <div class="data-card" style="margin-bottom: 10px; padding: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <span style="font-size: 10px; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.05em;">SATELLITE SOURCE</span>
-                    <span id="map-net-badge" style="font-size: 9.5px; font-weight: 700; color: var(--success); display: inline-flex; align-items: center; gap: 4px;">
-                        <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block;"></span>
-                        ONLINE LIVE
-                    </span>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <div>
-                        <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">IMAGERY PROVIDER</span>
-                        <select id="sel-map-provider" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px; font-weight: 600;">
-                            <option value="esri" selected>ESRI World Imagery (Aviation High-Res)</option>
-                            <option value="google">Google Satellite (Photographic)</option>
-                            <option value="google_hybrid">Google Hybrid (Satellite + Roads)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <span style="font-size: 9px; color: var(--text-secondary); font-weight: 600;">STREAMING MODE</span>
-                        <select id="sel-map-mode" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px; font-weight: 600;">
-                            <option value="auto" selected>Online Stream + Cache (Auto)</option>
-                            <option value="direct">Direct Online (Bypass Disk)</option>
-                            <option value="offline">Offline Only (Disk Cache)</option>
-                        </select>
-                    </div>
                 </div>
             </div>
 
@@ -5384,6 +5386,16 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             <!-- Download and Progress -->
             <div style="margin-bottom: 10px;">
+                <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; padding: 7px 9px; border-radius: 8px; background: var(--btn-bg); border: 1px solid var(--border-color);">
+                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 600; cursor: pointer;">
+                        <span>Include 3D Terrain (DEM z15)</span>
+                        <input type="checkbox" id="chk-dl-include-dem" checked style="accent-color: #30d158; width: 14px; height: 14px; cursor: pointer;">
+                    </label>
+                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 600; cursor: pointer;">
+                        <span>Include 2D Overview (z12-z15)</span>
+                        <input type="checkbox" id="chk-dl-include-overview" checked style="accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer;">
+                    </label>
+                </div>
                 <div id="map-cache-est-box" style="font-size: 10.5px; color: var(--text-secondary); font-weight: 500; display: flex; justify-content: space-between; padding: 2px 2px 6px;">
                     <span>Estimated Size:</span>
                     <span id="map-cache-est-text" style="color: var(--accent); font-weight: 600;">~196 tiles (~15 MB)</span>
@@ -8208,12 +8220,16 @@ body:not(.dark-mode) .msg-toast-ticker {
             selMapProvider.onchange = (e) => {
                 const newProvider = e.target.value;
                 localStorage.setItem('pilot_map_provider', newProvider);
+                if (typeof syncPure2DLayerLabel === 'function') syncPure2DLayerLabel();
                 const coords = getActiveMapCoords();
                 const latInput = document.getElementById('map-cache-lat');
                 const lonInput = document.getElementById('map-cache-lon');
                 if (latInput) latInput.value = coords.lat.toFixed(5);
                 if (lonInput) lonInput.value = coords.lon.toFixed(5);
                 if (typeof updateMap === 'function') updateMap(coords.lat, coords.lon, true);
+                if (window.pure2DTileLayer && typeof _getPure2DTileUrl === 'function') {
+                    window.pure2DTileLayer.setUrl(_getPure2DTileUrl());
+                }
             };
         }
         if (selMapMode) {
@@ -8249,6 +8265,12 @@ body:not(.dark-mode) .msg-toast-ticker {
                     if (typeof refreshCacheStatus === 'function') refreshCacheStatus();
                     if (typeof updateMap === 'function') updateMap(targetLat, targetLon, true);
                     if (typeof frameAirspaceCamera === 'function') frameAirspaceCamera(targetRad);
+                    if (window.pure2DMap) {
+                        window.pure2DMap.setView([targetLat, targetLon], window.pure2DMap.getZoom(), { animate: true });
+                    }
+                    if (window.pure2DTileLayer && typeof _getPure2DTileUrl === 'function') {
+                        window.pure2DTileLayer.setUrl(_getPure2DTileUrl());
+                    }
                     if (typeof showTacticalAlert === 'function') {
                         showTacticalAlert('OFFLINE MODE: AIRFIELD CACHE DEFAULT LOCKED (MANUAL INPUT READY)', 1800);
                     }
@@ -8265,6 +8287,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                             updateMap(currentPlaneLat, currentPlaneLon, true);
                         }
                         if (typeof frameAirspaceCamera === 'function') frameAirspaceCamera(rad);
+                        if (window.pure2DTileLayer && typeof _getPure2DTileUrl === 'function') {
+                            window.pure2DTileLayer.setUrl(_getPure2DTileUrl());
+                        }
                         if (typeof showTacticalAlert === 'function') {
                             showTacticalAlert(`ONLINE STREAM: LOCKED TO VEHICLE (${currentPlaneLat.toFixed(4)}°, ${currentPlaneLon.toFixed(4)}°)`, 1800);
                         }
@@ -8273,6 +8298,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                         if (latInput && document.activeElement !== latInput) latInput.value = coords.lat.toFixed(5);
                         if (lonInput && document.activeElement !== lonInput) lonInput.value = coords.lon.toFixed(5);
                         if (typeof updateMap === 'function') updateMap(coords.lat, coords.lon, false);
+                        if (window.pure2DTileLayer && typeof _getPure2DTileUrl === 'function') {
+                            window.pure2DTileLayer.setUrl(_getPure2DTileUrl());
+                        }
                     }
                 }
             };
@@ -8664,6 +8692,10 @@ body:not(.dark-mode) .msg-toast-ticker {
                     }
 
                     if (typeof frameAirspaceCamera === 'function') frameAirspaceCamera(camRad);
+                    if (window.pure2DMap) {
+                        window.pure2DMap.setView([preset.lat, preset.lon], window.pure2DMap.getZoom(), { animate: true });
+                        if (typeof syncPure2DWaypoints === 'function') syncPure2DWaypoints();
+                    }
                     if (typeof showTacticalAlert === 'function') {
                         const alertPrefix = isCorridor ? 'FLIGHT CORRIDOR APPLIED' : 'AIRFIELD APPLIED';
                         showTacticalAlert(`${alertPrefix}: ${folder.replace(/_/g, ' ')} (${prov.toUpperCase()})`, 1800);
@@ -8726,6 +8758,10 @@ body:not(.dark-mode) .msg-toast-ticker {
                     }
 
                     if (typeof frameAirspaceCamera === 'function') frameAirspaceCamera(camRad);
+                    if (window.pure2DMap) {
+                        window.pure2DMap.setView([preset.lat, preset.lon], window.pure2DMap.getZoom(), { animate: true });
+                        if (typeof syncPure2DWaypoints === 'function') syncPure2DWaypoints();
+                    }
                     if (typeof showTacticalAlert === 'function') {
                         const alertPrefix = isCorridor ? 'FLIGHT CORRIDOR APPLIED' : 'AIRFIELD APPLIED';
                         showTacticalAlert(`${alertPrefix}: ${preset.name}`, 1800);
@@ -8852,6 +8888,11 @@ body:not(.dark-mode) .msg-toast-ticker {
         if (btnPreviewMap) {
             btnPreviewMap.onclick = () => {
                 debouncedMapRebuild(false, 0);
+                if (window.pure2DMap) {
+                    const pLat = parseFloat(document.getElementById('map-cache-lat')?.value || 8.3105);
+                    const pLon = parseFloat(document.getElementById('map-cache-lon')?.value || 77.3137);
+                    window.pure2DMap.setView([pLat, pLon], window.pure2DMap.getZoom(), { animate: true });
+                }
             };
         }
 
@@ -8871,6 +8912,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                     initEkfHome(currentPlaneLat, currentPlaneLon, true, true);
                 } else if (typeof updateMap === 'function') {
                     updateMap(currentPlaneLat, currentPlaneLon, false);
+                }
+                if (window.pure2DMap) {
+                    window.pure2DMap.setView([currentPlaneLat, currentPlaneLon], window.pure2DMap.getZoom(), { animate: true });
                 }
                 if (typeof showTacticalAlert === 'function') {
                     showTacticalAlert('COORDINATES SNAPPED TO MODEL GPS', 1500);
@@ -9283,6 +9327,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 btnDl.innerText = 'Downloading Airspace Tiles...';
             }
 
+            const includeDem = document.getElementById('chk-dl-include-dem') ? !!document.getElementById('chk-dl-include-dem').checked : true;
+            const includeOverview = document.getElementById('chk-dl-include-overview') ? !!document.getElementById('chk-dl-include-overview').checked : true;
+
             fetch('/api/cache_region', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -9294,7 +9341,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                     waypoints: cfg.waypoints || null,
                     zooms: cfg.zooms,
                     provider: cfg.provider,
-                    preset: cfg.folder
+                    preset: cfg.folder,
+                    include_dem: includeDem,
+                    include_overview: includeOverview
                 })
             })
             .then(r => r.json())
@@ -12413,10 +12462,10 @@ body:not(.dark-mode) .msg-toast-ticker {
         let pure2DWpLayer = null;
         const pure2DFlightTrailLatLngs = [];
 
+        let pure2DShowVectors = true;
+        let _lastSatProvider = 'esri';
+
         function _getPure2DTileUrl() {
-            if (pure2DBaseMode === 'street') {
-                return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-            }
             const modeEl = document.getElementById('sel-map-mode');
             const providerEl = document.getElementById('sel-map-provider');
             const mapMode = modeEl ? modeEl.value : (localStorage.getItem('pilot_map_mode') || 'auto');
@@ -12424,6 +12473,14 @@ body:not(.dark-mode) .msg-toast-ticker {
             const activePreset = (typeof getActivePresetName === 'function') ? getActivePresetName() : 'default';
             return `/tiles/{z}/{x}/{y}.jpg?mode=${mapMode}&provider=${provider}&preset=${encodeURIComponent(activePreset)}&lyrs=s`;
         }
+
+        function syncPure2DLayerLabel() {
+            const prov = document.getElementById('sel-map-provider')?.value || (localStorage.getItem('pilot_map_provider') || 'esri');
+            if (prov !== 'osm') _lastSatProvider = prov;
+            const btnL = document.getElementById('btn-pure2d-layer');
+            if (btnL) btnL.textContent = (prov === 'osm') ? 'Street' : 'Sat';
+        }
+        window.syncPure2DLayerLabel = syncPure2DLayerLabel;
 
         let pure2DSmoothLat = null;
         let pure2DSmoothLon = null;
@@ -12532,10 +12589,10 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
             }
             if (pure2DHeadingLine) {
-                pure2DHeadingLine.setLatLngs([[pure2DSmoothLat, pure2DSmoothLon], _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, pure2DSmoothHdg, 450)]);
+                pure2DHeadingLine.setLatLngs(pure2DShowVectors ? [[pure2DSmoothLat, pure2DSmoothLon], _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, pure2DSmoothHdg, 450)] : []);
             }
             if (pure2DTargetLine && Array.isArray(missionWaypoints)) {
-                const targetWp = missionWaypoints.find(w => w && w.seq === currentMissionSeq && Math.abs(w.lat) > 0.001);
+                const targetWp = pure2DShowVectors ? missionWaypoints.find(w => w && w.seq === currentMissionSeq && Math.abs(w.lat) > 0.001) : null;
                 pure2DTargetLine.setLatLngs(targetWp ? [[pure2DSmoothLat, pure2DSmoothLon], [targetWp.lat, targetWp.lon]] : []);
             }
             if (pure2DFollowAircraft) {
@@ -12597,23 +12654,43 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
         window.centerPure2DOnAircraft = centerPure2DOnAircraft;
 
-        function togglePure2DFollow() {
-            pure2DFollowAircraft = !pure2DFollowAircraft;
+        function togglePure2DFollow(forceVal) {
+            pure2DFollowAircraft = (forceVal !== undefined) ? !!forceVal : !pure2DFollowAircraft;
             const btnF = document.getElementById('btn-pure2d-follow');
             if (btnF) btnF.classList.toggle('active', pure2DFollowAircraft);
+            const chkF = document.getElementById('chk-pure2d-follow');
+            if (chkF) chkF.checked = pure2DFollowAircraft;
             if (pure2DFollowAircraft) updatePure2DAircraft();
         }
         window.togglePure2DFollow = togglePure2DFollow;
 
         function togglePure2DBaseLayer() {
-            pure2DBaseMode = (pure2DBaseMode === 'sat') ? 'street' : 'sat';
-            const btnL = document.getElementById('btn-pure2d-layer');
-            if (btnL) btnL.textContent = (pure2DBaseMode === 'sat') ? 'Sat' : 'Street';
-            if (window.pure2DTileLayer) {
-                window.pure2DTileLayer.setUrl(_getPure2DTileUrl());
+            const provSel = document.getElementById('sel-map-provider');
+            const cur = provSel ? provSel.value : (localStorage.getItem('pilot_map_provider') || 'esri');
+            const next = (cur === 'osm') ? (_lastSatProvider || 'esri') : 'osm';
+            if (provSel) {
+                provSel.value = next;
+                if (typeof provSel.onchange === 'function') provSel.onchange({ target: provSel });
+            } else {
+                localStorage.setItem('pilot_map_provider', next);
+                if (window.pure2DTileLayer) window.pure2DTileLayer.setUrl(_getPure2DTileUrl());
             }
+            syncPure2DLayerLabel();
         }
         window.togglePure2DBaseLayer = togglePure2DBaseLayer;
+
+        const chkPure2DFollow = document.getElementById('chk-pure2d-follow');
+        if (chkPure2DFollow) {
+            chkPure2DFollow.onchange = (e) => togglePure2DFollow(e.target.checked);
+        }
+        const chkPure2DVectors = document.getElementById('chk-pure2d-vectors');
+        if (chkPure2DVectors) {
+            chkPure2DVectors.onchange = (e) => {
+                pure2DShowVectors = !!e.target.checked;
+                stepPure2DAircraft(false);
+            };
+        }
+        syncPure2DLayerLabel();
 
         function showPure2DMap(show) {
             const mapEl = document.getElementById('pure-2d-leaflet-map');
@@ -12678,6 +12755,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     }
                 }
             }
+            if (typeof updateMapModeUI === 'function') updateMapModeUI();
         }
         window.setCameraMode = setCameraMode;
 
@@ -17513,62 +17591,98 @@ body:not(.dark-mode) .msg-toast-ticker {
             expandBtn: false
         };
 
+        function getActiveMapEnvironment() {
+            if (typeof cameraMode !== 'undefined' && cameraMode === 'pure_2d') return 'pure_2d';
+            return (typeof terrain3DEnabled !== 'undefined' && terrain3DEnabled) ? '3d_terrain' : '2d_in_3d';
+        }
+        window.getActiveMapEnvironment = getActiveMapEnvironment;
+
+        function setMapEnvironment(env) {
+            if (env === 'pure_2d') {
+                if (typeof setCameraMode === 'function') setCameraMode('pure_2d');
+                if (typeof showTacticalAlert === 'function') {
+                    showTacticalAlert("MAP ENVIRONMENT: PURE 2D WORLD MAP", 1500);
+                }
+            } else {
+                const want3D = (env === '3d_terrain');
+                if (typeof cameraMode !== 'undefined' && cameraMode === 'pure_2d' && typeof setCameraMode === 'function') {
+                    const restoreCam = (_pre2DCameraMode && _pre2DCameraMode !== 'pure_2d') ? _pre2DCameraMode : 'follow';
+                    setCameraMode(restoreCam);
+                }
+                if (typeof setTerrain3DMode === 'function') {
+                    setTerrain3DMode(want3D);
+                }
+            }
+            updateMapModeUI();
+        }
+        window.setMapEnvironment = setMapEnvironment;
+
         function updateMapModeUI() {
+            const activeEnv = getActiveMapEnvironment();
+            const isPure2D = (activeEnv === 'pure_2d');
+            const is3DTerrain = (activeEnv === '3d_terrain');
+
             // Update top bar toggle button
             const btnMapToggle = document.getElementById('corv-btn-map-toggle');
             if (btnMapToggle) {
-                btnMapToggle.innerText = terrain3DEnabled ? '2D MAP' : '3D MAP';
-                btnMapToggle.title = terrain3DEnabled ? "Switch to 2D Flat Satellite Map (Hotkey 'T')" : "Switch to 3D Topographic Map (Hotkey 'T')";
-                btnMapToggle.classList.toggle('active', terrain3DEnabled);
+                btnMapToggle.innerText = is3DTerrain ? '2D MAP' : '3D MAP';
+                btnMapToggle.title = is3DTerrain ? "Switch to 2D Flat Satellite Map (Hotkey 'T')" : "Switch to 3D Topographic Map (Hotkey 'T')";
+                btnMapToggle.classList.toggle('active', is3DTerrain);
             }
 
-            // Update floating toolbar button (pure mountain symbol)
+            // Update floating toolbar buttons
             const toolbarBtn = document.getElementById('btn-toggle-corv-mode');
             if (toolbarBtn) {
-                toolbarBtn.classList.toggle('active', terrain3DEnabled);
-                toolbarBtn.title = terrain3DEnabled ? "Active: 3D Topographic Terrain (Hotkey 'T')" : "Active: 2D Flat Satellite Map (Hotkey 'T')";
+                toolbarBtn.classList.toggle('active', is3DTerrain);
+                toolbarBtn.title = is3DTerrain ? "Active: 3D Terrain (Hotkey 'T')" : "Active: 2D in 3D (Hotkey 'T')";
             }
+            const pure2DBtn = document.getElementById('btn-pure-2d-map');
+            if (pure2DBtn) pure2DBtn.classList.toggle('active', isPure2D);
 
-            // Update AIRSPACE panel buttons
+            // Update AIRSPACE 3-way Environment Switcher
+            const btnPure2DMode = document.getElementById('btn-set-mode-pure2d');
             const btn2D = document.getElementById('btn-set-mode-2d');
             const btn3D = document.getElementById('btn-set-mode-3d');
-            if (btn2D && btn3D) {
-                btn2D.style.borderColor = !terrain3DEnabled ? 'var(--accent)' : 'var(--border-color)';
-                btn2D.style.color = !terrain3DEnabled ? 'var(--accent)' : 'var(--text-secondary)';
-                btn2D.style.background = !terrain3DEnabled ? 'rgba(0, 229, 255, 0.12)' : 'transparent';
+            const styleBtn = (el, active, color, bg) => {
+                if (!el) return;
+                el.style.borderColor = active ? color : 'var(--border-color)';
+                el.style.color = active ? color : 'var(--text-secondary)';
+                el.style.background = active ? bg : 'transparent';
+            };
+            styleBtn(btnPure2DMode, isPure2D, '#00e5ff', 'rgba(0, 229, 255, 0.14)');
+            styleBtn(btn2D, activeEnv === '2d_in_3d', 'var(--accent)', 'rgba(0, 113, 227, 0.14)');
+            styleBtn(btn3D, is3DTerrain, '#30d158', 'rgba(48, 209, 88, 0.14)');
 
-                btn3D.style.borderColor = terrain3DEnabled ? '#30d158' : 'var(--border-color)';
-                btn3D.style.color = terrain3DEnabled ? '#30d158' : 'var(--text-secondary)';
-                btn3D.style.background = terrain3DEnabled ? 'rgba(48, 209, 88, 0.12)' : 'transparent';
-            }
-
-            // Update badge & checkbox
+            // Update badge & context-aware cards
             const badge = document.getElementById('active-map-badge');
             if (badge) {
-                badge.innerText = terrain3DEnabled ? '3D TOPOGRAPHY' : '2D FLAT MAP';
-                badge.style.color = terrain3DEnabled ? '#30d158' : 'var(--accent)';
+                badge.innerText = isPure2D ? 'PURE 2D' : (is3DTerrain ? '3D TERRAIN' : '2D IN 3D');
+                badge.style.color = isPure2D ? '#00e5ff' : (is3DTerrain ? '#30d158' : 'var(--accent)');
             }
-            const chk = document.getElementById('chk-toggle-terrain-3d');
-            if (chk) chk.checked = terrain3DEnabled;
+            const pure2DOpts = document.getElementById('airspace-pure2d-options');
+            if (pure2DOpts) pure2DOpts.style.display = isPure2D ? 'block' : 'none';
+            const reliefCard = document.getElementById('airspace-3d-relief-card');
+            if (reliefCard) reliefCard.style.display = is3DTerrain ? 'block' : 'none';
+            const overlayRow = document.getElementById('airspace-overlay-row');
+            if (overlayRow) overlayRow.style.display = isPure2D ? 'none' : 'inline-flex';
+            const cardCov = document.getElementById('card-coverage-swath');
+            if (cardCov) cardCov.style.display = isPure2D ? 'none' : 'block';
+
             const status = document.getElementById('terrain-3d-status');
             if (status) {
-                status.innerText = terrain3DEnabled ? '3D ACTIVE' : 'FLAT MESH';
-                status.style.color = terrain3DEnabled ? 'var(--success)' : 'var(--text-secondary)';
+                status.innerText = is3DTerrain ? '3D ACTIVE' : 'FLAT MESH';
+                status.style.color = is3DTerrain ? 'var(--success)' : 'var(--text-secondary)';
             }
 
-            // Update Survey Coverage Swath visibility and toolbar pill across both 2D and 3D
+            // Update Survey Coverage Swath visibility and toolbar pill across both 2D in 3D and 3D Terrain
             const btnCov = document.getElementById('btn-toggle-coverage');
-            const cardCov = document.getElementById('card-coverage-swath');
-            if (typeof flightCoverageGroup !== 'undefined') {
+            if (typeof flightCoverageGroup !== 'undefined' && flightCoverageGroup) {
                 const userEnabled = localStorage.getItem('pilot_coverage_swath') === '1';
                 flightCoverageGroup.visible = userEnabled;
                 if (btnCov) {
                     btnCov.style.opacity = '1.0';
                     btnCov.style.pointerEvents = 'auto';
                     btnCov.title = userEnabled ? 'Survey Coverage Swath (Active in 2D & 3D)' : 'Toggle Flown Survey Coverage Swath';
-                }
-                if (cardCov) {
-                    cardCov.style.opacity = '1.0';
                 }
             }
         }
@@ -17898,22 +18012,22 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (typeof updateMapModeUI === 'function') updateMapModeUI();
 
             const btnToolbarCorv = document.getElementById('btn-toggle-corv-mode');
-            if (btnToolbarCorv) btnToolbarCorv.onclick = () => toggleTerrain3DMode();
+            if (btnToolbarCorv) btnToolbarCorv.onclick = () => setMapEnvironment(terrain3DEnabled ? '2d_in_3d' : '3d_terrain');
 
             const btnMapToggle = document.getElementById('corv-btn-map-toggle');
-            if (btnMapToggle) btnMapToggle.onclick = () => toggleTerrain3DMode();
+            if (btnMapToggle) btnMapToggle.onclick = () => setMapEnvironment(terrain3DEnabled ? '2d_in_3d' : '3d_terrain');
 
             const btnExit = document.getElementById('corv-btn-exit');
-            if (btnExit) btnExit.onclick = () => setTerrain3DMode(false);
+            if (btnExit) btnExit.onclick = () => setMapEnvironment('2d_in_3d');
+
+            const btnPure2DMode = document.getElementById('btn-set-mode-pure2d');
+            if (btnPure2DMode) btnPure2DMode.onclick = () => setMapEnvironment('pure_2d');
 
             const btn2D = document.getElementById('btn-set-mode-2d');
-            if (btn2D) btn2D.onclick = () => setTerrain3DMode(false);
+            if (btn2D) btn2D.onclick = () => setMapEnvironment('2d_in_3d');
 
             const btn3D = document.getElementById('btn-set-mode-3d');
-            if (btn3D) btn3D.onclick = () => setTerrain3DMode(true);
-
-            const chkTerrain = document.getElementById('chk-toggle-terrain-3d');
-            if (chkTerrain) chkTerrain.onchange = (e) => setTerrain3DMode(e.target.checked);
+            if (btn3D) btn3D.onclick = () => setMapEnvironment('3d_terrain');
 
             const btnHome = document.getElementById('corv-btn-home');
             if (btnHome) {
