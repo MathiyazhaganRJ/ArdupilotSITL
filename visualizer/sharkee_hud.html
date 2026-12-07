@@ -8741,7 +8741,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                         if (countEl) countEl.innerText = `${missionWaypoints.length} WP`;
                     }
 
-                    if (typeof updateMap === 'function') updateMap(preset.lat, preset.lon, false);
+                    previewCoordinatesOnMap(parseFloat(preset.lat), parseFloat(preset.lon), camRad);
 
                     let camRad = rad;
                     if (isCorridor && Array.isArray(preset.waypoints) && preset.waypoints.length > 1) {
@@ -8883,18 +8883,79 @@ body:not(.dark-mode) .msg-toast-ticker {
             }, delayMs);
         }
 
-        // Preview Area on 3D Map Button
+        function previewCoordinatesOnMap(lat, lon, rad) {
+            if (!isFinite(lat) || !isFinite(lon) || (Math.abs(lat) < 0.001 && Math.abs(lon) < 0.001)) return;
+            const radiusKm = (isFinite(rad) && rad > 0) ? rad : parseFloat(document.getElementById('map-cache-radius')?.value || 3.0);
+            updateMapEstimate();
+
+            let targetX = 0;
+            let targetZ = 0;
+            const hasLiveEkf = (typeof ekfHomeInitialized !== 'undefined' && ekfHomeInitialized);
+
+            if (!hasLiveEkf) {
+                // No live aircraft EKF origin locked: re-anchor the 3D world origin directly to the previewed location
+                homeLat = lat;
+                homeLon = lon;
+                window.homeLat = lat;
+                window.homeLon = lon;
+                lastMapUpdateLat = 0;
+                lastMapUpdateLon = 0;
+                if (typeof setMissionAnchor === 'function') {
+                    setMissionAnchor(lat, lon, 0, 0);
+                }
+            } else if (typeof homeLat === 'number' && typeof homeLon === 'number') {
+                targetX = (lon - homeLon) * 111320 * Math.cos(homeLat * Math.PI / 180);
+                targetZ = -(lat - homeLat) * 111320;
+            }
+
+            if (typeof updateMap === 'function') {
+                updateMap(lat, lon, true);
+            }
+
+            // Switch from chase/follow to free orbit in 3D so the camera stays aimed at the previewed area
+            if (window.cameraMode !== 'pure_2d' && window.cameraMode !== 'free' && typeof setCameraMode === 'function') {
+                setCameraMode('free');
+            }
+            if (typeof frameAirspaceCamera === 'function') {
+                frameAirspaceCamera(radiusKm, targetX, targetZ);
+            }
+            if (window.pure2DMap) {
+                window.pure2DMap.setView([lat, lon], window.pure2DMap.getZoom(), { animate: true });
+            }
+        }
+        window.previewCoordinatesOnMap = previewCoordinatesOnMap;
+
+        // Preview Area on Map Button
         const btnPreviewMap = document.getElementById('btn-preview-map');
         if (btnPreviewMap) {
             btnPreviewMap.onclick = () => {
-                debouncedMapRebuild(false, 0);
-                if (window.pure2DMap) {
-                    const pLat = parseFloat(document.getElementById('map-cache-lat')?.value || 8.3105);
-                    const pLon = parseFloat(document.getElementById('map-cache-lon')?.value || 77.3137);
-                    window.pure2DMap.setView([pLat, pLon], window.pure2DMap.getZoom(), { animate: true });
-                }
+                const pLat = parseFloat(document.getElementById('map-cache-lat')?.value);
+                const pLon = parseFloat(document.getElementById('map-cache-lon')?.value);
+                const rad = parseFloat(document.getElementById('map-cache-radius')?.value || 3.0);
+                previewCoordinatesOnMap(pLat, pLon, rad);
             };
         }
+
+        // Sync 3D & 2D maps when user edits Latitude / Longitude directly
+        ['map-cache-lat', 'map-cache-lon'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('change', () => {
+                const pLat = parseFloat(document.getElementById('map-cache-lat')?.value);
+                const pLon = parseFloat(document.getElementById('map-cache-lon')?.value);
+                const rad = parseFloat(document.getElementById('map-cache-radius')?.value || 3.0);
+                previewCoordinatesOnMap(pLat, pLon, rad);
+            });
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const pLat = parseFloat(document.getElementById('map-cache-lat')?.value);
+                    const pLon = parseFloat(document.getElementById('map-cache-lon')?.value);
+                    const rad = parseFloat(document.getElementById('map-cache-radius')?.value || 3.0);
+                    previewCoordinatesOnMap(pLat, pLon, rad);
+                }
+            });
+        });
 
         // Use Current Drone GPS Fix button
         document.getElementById('btn-use-plane-coords').onclick = () => {
@@ -13047,13 +13108,17 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
 
         // Camera Auto-Framing for selected airspace radius (Corv-GCS 3D Perspective)
-        function frameAirspaceCamera(radiusKm) {
+        function frameAirspaceCamera(radiusKm, overrideX = null, overrideZ = null) {
             if (typeof controls === 'undefined' || !controls || typeof camera === 'undefined') return;
             const radM = radiusKm * 1000;
             const camAlt = Math.max(160, radM * 0.42);
             const camDist = Math.max(300, radM * 0.72);
-            const targetX = (typeof rawTargetPos !== 'undefined' && rawTargetPos) ? rawTargetPos.x : 0;
-            const targetZ = (typeof rawTargetPos !== 'undefined' && rawTargetPos) ? rawTargetPos.z : 0;
+            const targetX = (typeof overrideX === 'number' && isFinite(overrideX))
+                ? overrideX
+                : ((typeof rawTargetPos !== 'undefined' && rawTargetPos) ? rawTargetPos.x : 0);
+            const targetZ = (typeof overrideZ === 'number' && isFinite(overrideZ))
+                ? overrideZ
+                : ((typeof rawTargetPos !== 'undefined' && rawTargetPos) ? rawTargetPos.z : 0);
 
             // Dynamically ensure camera far clipping plane accommodates large operational radii (up to 300km)
             const neededFar = Math.max(100000, radM * 5.0);
@@ -13404,7 +13469,8 @@ body:not(.dark-mode) .msg-toast-ticker {
 
                 // Invariant Datum Lock: World origin (0, 0, 0) represents the immutable EKF Origin.
                 // Once initialized, map settings changes must NEVER mutate homeLat or homeLon!
-                if (homeLat === null) {
+                const wasHomeUnset = (homeLat === null);
+                if (wasHomeUnset) {
                     homeLat = lat; 
                     homeLon = lon;
                     window.homeLat = homeLat;
@@ -13417,10 +13483,11 @@ body:not(.dark-mode) .msg-toast-ticker {
                 const refLat = (homeLat !== null) ? homeLat : lat;
                 const refLon = (homeLon !== null) ? homeLon : lon;
 
-                // Keep manual coordinate inputs in AIRSPACE & MAP panel in sync with active map origin
+                // Keep manual coordinate inputs in AIRSPACE & MAP panel in sync on initial lock only
+                // so user-entered preview/download coordinates are never overwritten back to homeLat/homeLon.
                 const latInput = document.getElementById('map-cache-lat');
                 const lonInput = document.getElementById('map-cache-lon');
-                if (latInput && document.activeElement !== latInput) {
+                if (wasHomeUnset && latInput && document.activeElement !== latInput && document.activeElement !== lonInput) {
                     const isOnlineMode = (mapMode !== 'offline');
                     if (isOnlineMode && typeof currentPlaneLat === 'number' && Math.abs(currentPlaneLat) > 0.001) {
                         latInput.value = Number(currentPlaneLat).toFixed(5);
