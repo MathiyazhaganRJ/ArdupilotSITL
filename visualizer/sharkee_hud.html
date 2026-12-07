@@ -2977,6 +2977,9 @@ body:not(.dark-mode) .msg-toast-ticker {
         /* ATMOSPHERE & ENVIRONMENT TELEMETRY PANEL                  */
         /* ========================================================= */
         #terrain-graph-container {
+            position: absolute;
+            bottom: 10px;
+            right: 20px;
             background: var(--panel-bg);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
@@ -4773,6 +4776,13 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
             </svg>
         </button>
+        <button class="toolbar-btn" id="btn-refresh-map-waypoints" onclick="refreshAllMapAndWaypoints()" title="Refresh Map Tiles &amp; Waypoints (Hotkey 'R')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+        </button>
         <button class="toolbar-btn active" id="btn-toggle-trace" title="Toggle Flight Path (Hotkey 'P')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -4875,8 +4885,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                         style="color: var(--text-primary); font-family: var(--font-mono); font-weight: 700;">ArduPlane</span></div>
                 <div class="data-row"><span class="data-label">Flight Mode</span><span id="f_mode" class="data-val"
                         style="color: var(--accent);">UNKNOWN</span></div>
-                <div class="data-row"><span class="data-label">Altitude</span><span id="alt" class="data-val">0.0 m</span>
-                </div>
+                <div class="data-row"><span class="data-label">Alt (AMSL)</span><span id="alt" class="data-val">0.0 m</span></div>
+                <div class="data-row"><span class="data-label">Alt (AGL)</span><span id="main-alt-agl" class="data-val">0.0 m</span></div>
+                <div class="data-row"><span class="data-label">Field Elev</span><span id="main-field-elev" class="data-val">0.0 m</span></div>
                 <div class="data-row"><span class="data-label">Airspeed</span><span id="a_spd" class="data-val">0.0 m/s</span></div>
                 <div class="data-row"><span class="data-label">Ground Spd</span><span id="g_spd" class="data-val">0.0 m/s</span></div>
                 <div class="data-row" style="cursor: pointer;" onclick="togglePfdQnhUnit(event)" title="Click to toggle hPa / inHg"><span class="data-label">QNH</span><span id="telemetry-qnh" class="data-val"
@@ -5079,6 +5090,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                         3D TOPOGRAPHY
                     </button>
                 </div>
+                <button id="btn-airspace-refresh-all" class="btn-refresh" onclick="refreshAllMapAndWaypoints()" style="width: 100%; margin-top: 6px; padding: 6px 8px; font-size: 11px; font-weight: 700; justify-content: center;" title="Rebuild all map tiles and reload mission waypoints">
+                    REFRESH MAP &amp; WAYPOINTS
+                </button>
             </div>
 
             <!-- Satellite Map Visibility Toggle Switch -->
@@ -5379,7 +5393,7 @@ body:not(.dark-mode) .msg-toast-ticker {
     </div>
     <!-- Assigned Actuator & Servo Outputs Matrix (ArduPilot Canonical Mapping) -->
     <div id="actuators-panel-container" class="actuators-matrix-panel"
-        style="position: absolute; bottom: 20px; left: 345px; width: fit-content; min-width: 320px; max-width: min(1040px, calc(100vw - 365px)); height: 238px; box-sizing: border-box; overflow: hidden !important; display: none; flex-direction: column; z-index: 1000; pointer-events: auto; font-family: var(--font-mono); user-select: none;">
+        style="width: fit-content; min-width: 320px; max-width: min(1040px, calc(100vw - 365px)); height: 238px; box-sizing: border-box; overflow: hidden !important; display: none; flex-direction: column; z-index: 1000; pointer-events: auto; font-family: var(--font-mono); user-select: none;">
         
         <!-- Top Header Bar -->
         <div class="actuators-header">
@@ -6063,7 +6077,7 @@ body:not(.dark-mode) .msg-toast-ticker {
     <!-- Garmin Atmospheric & Environmental Telemetry Panel -->
     <!-- Terrain Profile Graph -->
     <div id="terrain-graph-container"
-        style="position: absolute; bottom: 10px; right: 20px; width: min(580px, calc(100vw - 360px)); height: 172px; box-sizing: border-box; overflow: hidden; background: var(--panel-bg); border-radius: 14px; border: 1px solid var(--border-color); padding: 10px 14px; display: flex; flex-direction: column; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--shadow); z-index: 90; pointer-events: auto;">
+        style="width: min(580px, calc(100vw - 360px)); height: 172px; box-sizing: border-box; overflow: hidden; background: var(--panel-bg); border-radius: 14px; border: 1px solid var(--border-color); padding: 10px 14px; display: flex; flex-direction: column; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--shadow); z-index: 90; pointer-events: auto;">
         <div style="color: var(--text-secondary); font-size: 11px; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; text-transform: uppercase; flex-shrink: 0; font-family: var(--font-sans); letter-spacing: 0.5px;">
             <span>Terrain & Flight Profile</span>
             <span id="terrain-alt-text" style="color: var(--text-primary); font-family: var(--font-mono); font-weight: 700;">AGL: -- m</span>
@@ -6403,6 +6417,64 @@ body:not(.dark-mode) .msg-toast-ticker {
             };
         }
 
+        function resetPanelToDefaultSpot(element) {
+            if (!element) return;
+            delete element.dataset.userDragged;
+            element.style.left = '';
+            element.style.top = '';
+            element.style.right = '';
+            element.style.bottom = '';
+            const panelEl = document.getElementById('ui-panel');
+            const isPanelOpen = panelEl && (panelEl.style.display !== 'none' && window.getComputedStyle(panelEl).display !== 'none') && !panelEl.classList.contains('collapsed');
+            if (element.id === 'compass-widget' || element.id === 'actuators-panel-container') {
+                element.style.left = isPanelOpen ? '345px' : '20px';
+            }
+        }
+        window.resetPanelToDefaultSpot = resetPanelToDefaultSpot;
+
+        function updateMainTelemetryAltitudes(pt) {
+            const fieldElevCandidates = [
+                (pt && typeof pt.field_elev === 'number' && pt.field_elev !== 0) ? pt.field_elev : null,
+                (typeof homeAlt === 'number' && !isNaN(homeAlt) && homeAlt !== 0) ? homeAlt : null,
+                (typeof homeElevationMSL === 'number' && homeElevationMSL !== null && !isNaN(homeElevationMSL) && homeElevationMSL !== 0) ? homeElevationMSL : null,
+                (typeof currentPlaneAltMSL === 'number' && typeof currentPlaneAltRel === 'number' && !isNaN(currentPlaneAltMSL) && !isNaN(currentPlaneAltRel) && Math.abs(currentPlaneAltMSL) > 0.01)
+                    ? (currentPlaneAltMSL - currentPlaneAltRel) : null,
+                (typeof currentTerrainAltMSL === 'number' && !isNaN(currentTerrainAltMSL) && currentTerrainAltMSL !== 0) ? currentTerrainAltMSL : null
+            ];
+            let fieldElev = fieldElevCandidates.find(v => v !== null);
+            if (fieldElev === undefined || fieldElev === null) fieldElev = 0.0;
+
+            let amsl = (pt && typeof pt.alt === 'number') ? pt.alt : null;
+            if (amsl === null) {
+                if (typeof currentPlaneAltMSL === 'number' && !isNaN(currentPlaneAltMSL) && (currentPlaneAltMSL !== 0 || currentPlaneAltRel === 0)) {
+                    amsl = currentPlaneAltMSL;
+                } else if (typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentTerrainAltMSL === 'number' && typeof currentAGL === 'number') {
+                    amsl = currentTerrainAltMSL + currentAGL;
+                } else {
+                    amsl = fieldElev + (typeof currentPlaneAltRel === 'number' ? currentPlaneAltRel : 0);
+                }
+            }
+
+            let agl = null;
+            if (typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentAGL === 'number' && !isNaN(currentAGL)) {
+                agl = Math.max(0, currentAGL);
+            } else if (pt && typeof pt.rel_alt === 'number') {
+                agl = Math.max(0, pt.rel_alt);
+            } else if (typeof currentPlaneAltRel === 'number' && !isNaN(currentPlaneAltRel)) {
+                agl = Math.max(0, currentPlaneAltRel);
+            } else {
+                agl = Math.max(0, amsl - fieldElev);
+            }
+
+            const elAmsl = document.getElementById('alt');
+            if (elAmsl) elAmsl.innerText = `${amsl.toFixed(1)} m`;
+            const elAgl = document.getElementById('main-alt-agl');
+            if (elAgl) elAgl.innerText = `${agl.toFixed(1)} m`;
+            const elField = document.getElementById('main-field-elev');
+            if (elField) elField.innerText = `${fieldElev.toFixed(1)} m`;
+        }
+        window.updateMainTelemetryAltitudes = updateMainTelemetryAltitudes;
+
         const btnToggleUi = document.getElementById('btn-toggle-ui');
         const uiPanel = document.getElementById('ui-panel');
         const compassWidget = document.getElementById('compass-widget');
@@ -6410,12 +6482,17 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         function toggleUiPanel() {
             const comp = document.getElementById('compass-widget');
+            const act = document.getElementById('actuators-panel-container');
             const isVisible = uiPanel && (uiPanel.style.display !== 'none' && window.getComputedStyle(uiPanel).display !== 'none');
             const shouldOpen = !isVisible;
+            resetPanelToDefaultSpot(uiPanel);
             uiPanel.style.display = shouldOpen ? 'block' : 'none';
             if (btnToggleUi) btnToggleUi.classList.toggle('active', shouldOpen);
             if (comp && !comp.dataset.userDragged) {
                 comp.style.left = shouldOpen ? '345px' : '20px';
+            }
+            if (act && !act.dataset.userDragged) {
+                act.style.left = shouldOpen ? '345px' : '20px';
             }
         }
         window.toggleUiPanel = toggleUiPanel;
@@ -6426,9 +6503,11 @@ body:not(.dark-mode) .msg-toast-ticker {
         if (btnToggleGraph && graphContainer) {
             btnToggleGraph.onclick = () => {
                 const isVisible = (graphContainer.style.display !== 'none' && window.getComputedStyle(graphContainer).display !== 'none');
-                graphContainer.style.display = isVisible ? 'none' : 'flex';
-                btnToggleGraph.classList.toggle('active', !isVisible);
-                localStorage.setItem('terrain_graph_visible', !isVisible ? '1' : '0');
+                const shouldOpen = !isVisible;
+                resetPanelToDefaultSpot(graphContainer);
+                graphContainer.style.display = shouldOpen ? 'flex' : 'none';
+                btnToggleGraph.classList.toggle('active', shouldOpen);
+                localStorage.setItem('terrain_graph_visible', shouldOpen ? '1' : '0');
             };
         }
 
@@ -6503,6 +6582,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const comp = document.getElementById('compass-widget');
             const isVisible = comp && (comp.style.display !== 'none' && window.getComputedStyle(comp).display !== 'none');
             const shouldOpen = !isVisible;
+            resetPanelToDefaultSpot(comp);
             if (comp) comp.style.display = shouldOpen ? 'block' : 'none';
             if (btnToggleCompass) btnToggleCompass.classList.toggle('active', shouldOpen);
             localStorage.setItem('compass_visible', shouldOpen ? '1' : '0');
@@ -6515,6 +6595,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const w = document.getElementById('weather-widget');
             const isVisible = w && (w.style.display !== 'none' && window.getComputedStyle(w).display !== 'none');
             const shouldOpen = !isVisible;
+            resetPanelToDefaultSpot(w);
             if (w) w.style.display = shouldOpen ? 'block' : 'none';
             if (btnToggleWeather) btnToggleWeather.classList.toggle('active', shouldOpen);
             localStorage.setItem('weather_visible', shouldOpen ? '1' : '0');
@@ -7796,6 +7877,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (!drawer) return;
             const isOpen = getComputedStyle(drawer).display !== 'none';
             const shouldOpen = !isOpen;
+            resetPanelToDefaultSpot(drawer);
             drawer.style.display = shouldOpen ? 'flex' : 'none';
             if (btnToggleMessages) {
                 btnToggleMessages.classList.toggle('active', shouldOpen);
@@ -7818,12 +7900,20 @@ body:not(.dark-mode) .msg-toast-ticker {
             btnCollapsePanel.onclick = () => {
                 uiPanel.classList.add('collapsed');
                 if (btnExpandPanel) btnExpandPanel.style.display = 'flex';
+                const comp = document.getElementById('compass-widget');
+                const act = document.getElementById('actuators-panel-container');
+                if (comp && !comp.dataset.userDragged) comp.style.left = '20px';
+                if (act && !act.dataset.userDragged) act.style.left = '20px';
             };
         }
         if (btnExpandPanel && uiPanel) {
             btnExpandPanel.onclick = () => {
                 uiPanel.classList.remove('collapsed');
                 btnExpandPanel.style.display = 'none';
+                const comp = document.getElementById('compass-widget');
+                const act = document.getElementById('actuators-panel-container');
+                if (comp && !comp.dataset.userDragged) comp.style.left = '345px';
+                if (act && !act.dataset.userDragged) act.style.left = '345px';
             };
         }
 
@@ -9328,6 +9418,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         function toggleFmsPanel(forceState) {
             const shouldShow = (forceState !== undefined) ? forceState : (fmsWidget.style.display === 'none');
+            resetPanelToDefaultSpot(fmsWidget);
             fmsWidget.style.display = shouldShow ? 'block' : 'none';
             if (btnToggleFms) btnToggleFms.classList.toggle('active', shouldShow);
             localStorage.setItem('fms_visible', shouldShow ? '1' : '0');
@@ -9758,6 +9849,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const btn = document.getElementById('btn-toggle-lxnav');
             const isVisible = w && (w.style.display !== 'none' && window.getComputedStyle(w).display !== 'none');
             lxnavWidgetVisible = !isVisible;
+            resetPanelToDefaultSpot(w);
             if (w) w.style.display = lxnavWidgetVisible ? 'flex' : 'none';
             if (btn) btn.classList.toggle('active', lxnavWidgetVisible);
             localStorage.setItem('lxnav_widget_visible', lxnavWidgetVisible ? '1' : '0');
@@ -12103,13 +12195,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const w = document.getElementById('actuators-panel-container');
             if (!w) return;
             if (w.dataset.userDragged && !force) return;
-            delete w.dataset.userDragged;
-            w.style.top = '';
-            w.style.right = '';
-            w.style.bottom = '20px';
-            const uiPanel = document.getElementById('ui-panel');
-            const isPanelOpen = uiPanel && (uiPanel.style.display !== 'none' && window.getComputedStyle(uiPanel).display !== 'none') && !uiPanel.classList.contains('collapsed');
-            w.style.left = isPanelOpen ? '345px' : '20px';
+            resetPanelToDefaultSpot(w);
         }
         window.resetActuatorsDefaultPosition = resetActuatorsDefaultPosition;
 
@@ -12119,8 +12205,8 @@ body:not(.dark-mode) .msg-toast-ticker {
             const isVisible = w && (w.style.display !== 'none' && window.getComputedStyle(w).display !== 'none');
             const shouldOpen = (forceState !== undefined) ? forceState : !isVisible;
             actuatorsPanelVisible = shouldOpen;
+            resetPanelToDefaultSpot(w);
             if (shouldOpen) {
-                resetActuatorsDefaultPosition();
                 if (typeof latestServos !== 'undefined' && Array.isArray(latestServos)) {
                     updateActuatorOutputsUI(latestServos);
                 }
@@ -12601,6 +12687,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                                     () => {
                                         activeStreamingTiles = Math.max(0, activeStreamingTiles - 1);
                                         if (typeof updateTileStreamingBadge === 'function') updateTileStreamingBadge();
+                                        if (mesh.parent === mapGroup && !mat.map) {
+                                            mapTiles.delete(key);
+                                        }
                                     }
                                 );
                             } else {
@@ -12611,6 +12700,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                     } else {
                         activeStreamingTiles = Math.max(0, activeStreamingTiles - 1);
                         if (typeof updateTileStreamingBadge === 'function') updateTileStreamingBadge();
+                        if (mesh.parent === mapGroup && !mat.map) {
+                            mapTiles.delete(key);
+                        }
                     }
                 }
             );
@@ -13533,6 +13625,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 const fracY = lat2tileFloat(lat, demZ) - demY;
                 homeElevationMSL = sampleTerrariumBilinear(raw, fracX, fracY);
                 updateAllTileElevations();
+                if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
             }
 
             const cached = demCache.get(demKey);
@@ -14989,6 +15082,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 if (data.vz !== undefined && data.vz !== null) {
                     planeClimbRate = data.vz;
                 }
+                if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
                 const hasValidGps = data.lat !== undefined && data.lon !== undefined &&
                                     data.lat !== null && data.lon !== null &&
                                     !isNaN(data.lat) && !isNaN(data.lon) &&
@@ -15073,6 +15167,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 if (amslEl) amslEl.innerText = `${((currentPlaneAltMSL || (currentTerrainAltMSL + currentAGL)) || 0).toFixed(1)} m`;
                 const elevEl = document.getElementById('env-field-elev-val');
                 if (elevEl) elevEl.innerText = `${((homeAlt || currentTerrainAltMSL) || 0).toFixed(1)} m`;
+                if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
             } else if (data.type === 'WIND') {
                 // Direct ArduPlane MAVLink Telemetry (Exact Mission Planner readings)
                 if (data.wind_speed !== undefined && data.wind_direction !== undefined) {
@@ -15142,7 +15237,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     planeClimbRate = data.vz;
                 }
                 currentPlaneAltRel = data.z;
-                document.getElementById('alt').innerText = data.z.toFixed(1) + " m";
+                if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
                 rawTargetPos.set(data.y, data.z, -data.x);
                 if (data.vx !== undefined && data.vy !== undefined) {
                     const spd = Math.hypot(data.vx, data.vy);
@@ -15239,6 +15334,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
             }
             else if (data.type === 'HOME_POSITION') {
+                if (typeof data.home_alt === 'number' && !isNaN(data.home_alt)) {
+                    homeAlt = data.home_alt;
+                }
                 if (data.home_lat && data.home_lon && (Math.abs(data.home_lat) > 0.001 || Math.abs(data.home_lon) > 0.001)) {
                     const modeEl = document.getElementById('sel-map-mode');
                     const mapMode = modeEl ? modeEl.value : (localStorage.getItem('pilot_map_mode') || 'auto');
@@ -15246,6 +15344,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                         initEkfHome(data.home_lat, data.home_lon, false, false);
                     }
                 }
+                if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
             }
             else if (data.type === 'GPS_RAW_INT') {
                 if (data.gps_lat && data.gps_lon && (Math.abs(data.gps_lat) > 0.001 || Math.abs(data.gps_lon) > 0.001)) {
@@ -16013,6 +16112,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const btn = document.getElementById('btn-toggle-graph');
             const isVisible = w && (w.style.display !== 'none' && window.getComputedStyle(w).display !== 'none');
             const shouldOpen = (forceState !== undefined) ? forceState : !isVisible;
+            resetPanelToDefaultSpot(w);
             if (w) w.style.display = shouldOpen ? 'flex' : 'none';
             if (btn) btn.classList.toggle('active', shouldOpen);
         }
@@ -16021,6 +16121,7 @@ body:not(.dark-mode) .msg-toast-ticker {
         function toggleEisWidget() {
             const isVisible = eisWidget && (eisWidget.style.display !== 'none' && window.getComputedStyle(eisWidget).display !== 'none');
             eisWidgetVisible = !isVisible;
+            resetPanelToDefaultSpot(eisWidget);
             if (eisWidget) eisWidget.style.display = eisWidgetVisible ? 'flex' : 'none';
             if (btnToggleEis) btnToggleEis.classList.toggle('active', eisWidgetVisible);
             const tabEngine = document.getElementById('tab-engine');
@@ -17097,6 +17198,10 @@ body:not(.dark-mode) .msg-toast-ticker {
             // Scene background: respects dark mode (black background in 3D and 2D) vs daylight sky in light mode
             if (typeof updateSceneTheme === 'function') updateSceneTheme();
 
+            if (typeof corridorChunkTimer !== 'undefined' && corridorChunkTimer) {
+                clearTimeout(corridorChunkTimer);
+                corridorChunkTimer = null;
+            }
             window._missionTilesLoaded = false;
 
             // Cleanly rebuild map for the selected mode with origin strictly locked to homeLat (EKF Origin)
@@ -17106,6 +17211,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 updateMap(targetLat, targetLon, true);
             }
             if (currentPlaneLat && currentPlaneLon && (Math.abs(currentPlaneLat - targetLat) > 0.001 || Math.abs(currentPlaneLon - targetLon) > 0.001)) {
+                // Reset hysteresis cursor so aircraft-centered tiles are never skipped right after a mode rebuild
+                lastMapUpdateLat = 0;
+                lastMapUpdateLon = 0;
                 updateMap(currentPlaneLat, currentPlaneLon, false);
             }
             if (!terrain3DEnabled && typeof reloadFlown2DTiles === 'function') {
@@ -17122,6 +17230,62 @@ body:not(.dark-mode) .msg-toast-ticker {
                 showTacticalAlert(terrain3DEnabled ? "MAP MODE: 3D TOPOGRAPHIC TERRAIN" : "MAP MODE: 2D FLAT SATELLITE", 1600);
             }
         }
+
+        function refreshAllMapAndWaypoints() {
+            if (typeof corridorChunkTimer !== 'undefined' && corridorChunkTimer) {
+                clearTimeout(corridorChunkTimer);
+                corridorChunkTimer = null;
+            }
+            if (typeof THREE !== 'undefined' && THREE.Cache && typeof THREE.Cache.clear === 'function') {
+                THREE.Cache.clear();
+            }
+            if (window._prefetchedTileSet) {
+                window._prefetchedTileSet.clear();
+            }
+            window._missionTilesLoaded = false;
+            lastMapUpdateLat = 0;
+            lastMapUpdateLon = 0;
+
+            const targetLat = (homeLat !== null) ? homeLat : ((typeof currentPlaneLat === 'number' && Math.abs(currentPlaneLat) > 0.001) ? currentPlaneLat : DEFAULT_PRESET.lat);
+            const targetLon = (homeLon !== null) ? homeLon : ((typeof currentPlaneLon === 'number' && Math.abs(currentPlaneLon) > 0.001) ? currentPlaneLon : DEFAULT_PRESET.lon);
+
+            if (typeof updateMap === 'function') {
+                updateMap(targetLat, targetLon, true);
+            }
+            if (currentPlaneLat && currentPlaneLon && (Math.abs(currentPlaneLat - targetLat) > 0.001 || Math.abs(currentPlaneLon - targetLon) > 0.001)) {
+                lastMapUpdateLat = 0;
+                lastMapUpdateLon = 0;
+                updateMap(currentPlaneLat, currentPlaneLon, false);
+            }
+            if (!terrain3DEnabled && typeof reloadFlown2DTiles === 'function') {
+                reloadFlown2DTiles();
+            }
+            if (typeof loadCorridorTiles === 'function') {
+                const modeEl = document.getElementById('sel-map-mode');
+                const providerEl = document.getElementById('sel-map-provider');
+                const mapMode = modeEl ? modeEl.value : (localStorage.getItem('pilot_map_mode') || 'auto');
+                const provider = providerEl ? providerEl.value : (localStorage.getItem('pilot_map_provider') || 'esri');
+                const activePreset = (typeof getActivePresetName === 'function') ? getActivePresetName() : 'default';
+                const radiusKm = parseFloat(document.getElementById('map-cache-radius')?.value || 3.0);
+                loadCorridorTiles(getOptimalZoom(radiusKm), provider, activePreset, mapMode);
+            }
+            if (typeof rebuildFlightCoverage === 'function') {
+                rebuildFlightCoverage(coverageSwathWidth);
+            }
+            if (typeof renderWaypoints3D === 'function') {
+                renderWaypoints3D();
+            }
+            if (typeof refreshLxnavWaypoints === 'function') {
+                refreshLxnavWaypoints();
+            }
+            if (typeof forceSyncWaypoints === 'function' && typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
+                forceSyncWaypoints();
+            }
+            if (typeof showTacticalAlert === 'function') {
+                showTacticalAlert("MAP TILES & WAYPOINTS REFRESHED", 1600);
+            }
+        }
+        window.refreshAllMapAndWaypoints = refreshAllMapAndWaypoints;
 
         function setCorvMode(enable) {
             setTerrain3DMode(enable);
@@ -17475,6 +17639,8 @@ body:not(.dark-mode) .msg-toast-ticker {
             } else if (e.key === 't' || e.key === 'T') {
                 // Toggle 2D Flat Satellite Map vs 3D Topography
                 toggleTerrain3DMode();
+            } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+                refreshAllMapAndWaypoints();
             }
         });
 
@@ -17761,8 +17927,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (aSpdEl) aSpdEl.innerText = (pt.tas || 0).toFixed(1) + " m/s";
             const gSpdEl = document.getElementById('g_spd');
             if (gSpdEl) gSpdEl.innerText = (pt.gs || 0).toFixed(1) + " m/s";
-            const altEl = document.getElementById('alt');
-            if (altEl) altEl.innerText = (pt.alt || 0).toFixed(1) + " m";
+            if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes(pt);
 
             // 5. PFD Horizon & Tapes
             const horizonGrp = document.getElementById('lxnav-pfd-horizon-group');
@@ -18047,6 +18212,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             setTxt('env-field-elev-val', `${fieldElev.toFixed(1)} m`);
             setTxt('env-amsl-val', `${amsl.toFixed(1)} m`);
             setTxt('terrain-alt-text', `${agl.toFixed(1)} m`);
+            if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes(pt);
 
             // 2. Baro Temp
             const bTemp = (typeof pt.baro_temp === 'number') ? pt.baro_temp : (typeof pt.temp === 'number' ? pt.temp : null);
