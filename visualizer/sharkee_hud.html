@@ -12914,9 +12914,6 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             const modeEl = document.getElementById('sel-map-mode');
             const mapMode = modeEl ? modeEl.value : (localStorage.getItem('pilot_map_mode') || 'auto');
-            if (mapMode === 'offline' && !forceRecenter && !window.isLogReplayActive) {
-                return; // In offline mode, keep My Home Airfield / selected preset as default
-            }
 
             const distFromHome = (typeof homeLat === 'number' && homeLat !== null && typeof homeLon === 'number' && homeLon !== null)
                 ? Math.hypot((hLat - homeLat) * 111320, (hLon - homeLon) * 111320 * Math.cos(hLat * Math.PI / 180))
@@ -12925,6 +12922,10 @@ body:not(.dark-mode) .msg-toast-ticker {
             const isAirborne = (typeof currentPlaneAltRel === 'number' && currentPlaneAltRel > 4.0) ||
                                (typeof planeGroundSpd === 'number' && planeGroundSpd > 2.0) ||
                                (typeof isArmed !== 'undefined' && isArmed);
+
+            if (mapMode === 'offline' && !forceRecenter && !window.isLogReplayActive && ekfHomeInitialized && (isAirborne || distFromHome <= 200)) {
+                return; // In offline mode, keep selected airfield unless relocating >200m on ground or explicit Home update
+            }
 
             // Strict In-Flight Invariant Lock: Once initialized, NEVER shift EKF origin while aircraft is flying or armed!
             if (ekfHomeInitialized && isAirborne && !forceRecenter && !window.isLogReplayActive) {
@@ -12936,8 +12937,8 @@ body:not(.dark-mode) .msg-toast-ticker {
                 return;
             }
 
-            // Only rebuild 3D meshes if explicit user command, uninitialized, or ground relocation > 10km
-            const requiresMeshRebuild = isUserCommand || homeLat === null || (!isAirborne && distFromHome > 10000);
+            // Rebuild 3D meshes on explicit user/Home command, initial lock, or ground relocation > 50m
+            const requiresMeshRebuild = forceRecenter || isUserCommand || homeLat === null || (!isAirborne && distFromHome > 50);
 
             ekfHomeInitialized = true;
             initialGpsCalibrated = true;
@@ -12960,8 +12961,17 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
 
             if (requiresMeshRebuild) {
+                lastMapUpdateLat = 0;
+                lastMapUpdateLon = 0;
                 if (typeof updateMap === 'function') {
                     updateMap(hLat, hLon, true);
+                }
+                if (window.cameraMode === 'free' && typeof frameAirspaceCamera === 'function') {
+                    const rad = parseFloat(document.getElementById('map-cache-radius')?.value || 3.0);
+                    frameAirspaceCamera(rad, 0, 0);
+                }
+                if (window.pure2DMap) {
+                    window.pure2DMap.setView([hLat, hLon], window.pure2DMap.getZoom(), { animate: true });
                 }
             }
         }
@@ -15658,7 +15668,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                         : 9999999;
 
                     const needsInitialLock = !ekfHomeInitialized || homeLat === null;
-                    const isRelocatedOnGround = !isAirborne && (typeof homeLat === 'number' && homeLat !== null && distToHome > 10000);
+                    const isRelocatedOnGround = !isAirborne && (typeof homeLat === 'number' && homeLat !== null && distToHome > 200);
 
                     if (!isAirborne && hasNedPos) {
                         const latRad = data.lat * (Math.PI / 180.0);
@@ -15666,13 +15676,11 @@ body:not(.dark-mode) .msg-toast-ticker {
                         const mPerDegLon = 111412.84 * Math.cos(latRad) - 93.5 * Math.cos(3 * latRad);
                         const calcHomeLat = data.lat - (latestNedX / mPerDegLat);
                         const calcHomeLon = data.lon - (latestNedY / mPerDegLon);
-                        if (isOnlineMode) {
-                            initEkfHome(calcHomeLat, calcHomeLon, false, false);
+                        if (isOnlineMode || needsInitialLock || isRelocatedOnGround) {
+                            initEkfHome(calcHomeLat, calcHomeLon, isRelocatedOnGround, false);
                         }
                     } else if (needsInitialLock || isRelocatedOnGround) {
-                        if (isOnlineMode) {
-                            initEkfHome(data.lat, data.lon, false, false);
-                        }
+                        initEkfHome(data.lat, data.lon, isRelocatedOnGround, false);
                     } else if (isOnlineMode) {
                         const activePreset = document.getElementById('map-cache-preset')?.value || 'default';
                         if (activePreset !== 'new') {
@@ -15867,11 +15875,11 @@ body:not(.dark-mode) .msg-toast-ticker {
                     homeAlt = data.home_alt;
                 }
                 if (data.home_lat && data.home_lon && (Math.abs(data.home_lat) > 0.001 || Math.abs(data.home_lon) > 0.001)) {
-                    const modeEl = document.getElementById('sel-map-mode');
-                    const mapMode = modeEl ? modeEl.value : (localStorage.getItem('pilot_map_mode') || 'auto');
-                    if (mapMode !== 'offline') {
-                        initEkfHome(data.home_lat, data.home_lon, false, false);
-                    }
+                    const distFromHome = (typeof homeLat === 'number' && homeLat !== null && typeof homeLon === 'number' && homeLon !== null)
+                        ? Math.hypot((data.home_lat - homeLat) * 111320, (data.home_lon - homeLon) * 111320 * Math.cos(data.home_lat * Math.PI / 180))
+                        : 9999999;
+                    const homeMoved = (distFromHome > 15.0);
+                    initEkfHome(data.home_lat, data.home_lon, homeMoved, homeMoved);
                 }
                 if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
             }
@@ -15903,7 +15911,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                         : 9999999;
 
                     const needsInitialLock = !ekfHomeInitialized || homeLat === null;
-                    const isRelocatedOnGround = !isAirborne && (typeof homeLat === 'number' && homeLat !== null && distToHome > 10000);
+                    const isRelocatedOnGround = !isAirborne && (typeof homeLat === 'number' && homeLat !== null && distToHome > 200);
 
                     if (!isAirborne && hasNedPos) {
                         const latRad = data.gps_lat * (Math.PI / 180.0);
@@ -15911,13 +15919,11 @@ body:not(.dark-mode) .msg-toast-ticker {
                         const mPerDegLon = 111412.84 * Math.cos(latRad) - 93.5 * Math.cos(3 * latRad);
                         const calcHomeLat = data.gps_lat - (latestNedX / mPerDegLat);
                         const calcHomeLon = data.gps_lon - (latestNedY / mPerDegLon);
-                        if (isOnlineMode) {
-                            initEkfHome(calcHomeLat, calcHomeLon, false, false);
+                        if (isOnlineMode || needsInitialLock || isRelocatedOnGround) {
+                            initEkfHome(calcHomeLat, calcHomeLon, isRelocatedOnGround, false);
                         }
                     } else if (needsInitialLock || isRelocatedOnGround) {
-                        if (isOnlineMode) {
-                            initEkfHome(data.gps_lat, data.gps_lon, false, false);
-                        }
+                        initEkfHome(data.gps_lat, data.gps_lon, isRelocatedOnGround, false);
                     }
                 }
                 const fixTypes = ['NO GPS', 'NO FIX', '2D FIX', '3D FIX', 'DGPS', 'RTK FLT', 'RTK FIX'];
