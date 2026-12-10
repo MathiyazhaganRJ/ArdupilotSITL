@@ -3556,7 +3556,12 @@ if __name__ == "__main__":
                 height=720,
                 background_color='#000000'
             )
-            webview.start(icon=icon_path)
+            webview_storage = os.path.join(os.path.expanduser('~'), '.ardupilot_sitl_webview')
+            os.makedirs(webview_storage, exist_ok=True)
+            try:
+                webview.start(icon=icon_path, private_mode=False, storage_path=webview_storage)
+            except TypeError:
+                webview.start(icon=icon_path)
         except Exception as e:
             print(f"\n[Notice] Native GUI window could not be started: {e}")
             print(f"[Visualizer] Opening standalone app tab at: {app_url}\n")
