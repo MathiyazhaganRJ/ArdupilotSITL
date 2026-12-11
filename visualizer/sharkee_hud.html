@@ -12848,18 +12848,34 @@ body:not(.dark-mode) .msg-toast-ticker {
                 const dTrailM = lastPt
                     ? Math.hypot((pure2DSmoothLat - lastPt[0]) * 111320.0, (pure2DSmoothLon - lastPt[1]) * 111320.0 * Math.cos(pure2DSmoothLat * Math.PI / 180.0))
                     : 999;
+                let trailUpdated = false;
                 if (dTrailM >= 5.0) {
                     pure2DFlightTrailLatLngs.push([pure2DSmoothLat, pure2DSmoothLon]);
                     if (pure2DFlightTrailLatLngs.length > 8000) pure2DFlightTrailLatLngs.shift();
+                    trailUpdated = true;
                 }
-                const livePts = pure2DFlightTrailLatLngs.length > 0
-                    ? [...pure2DFlightTrailLatLngs, [pure2DSmoothLat, pure2DSmoothLon]]
-                    : [[pure2DSmoothLat, pure2DSmoothLon]];
-                pure2DTrailLine.setLatLngs(livePts);
+                if (trailUpdated || !window._pure2DTrailRedrawMs || (nowMs - window._pure2DTrailRedrawMs) >= 120) {
+                    window._pure2DTrailRedrawMs = nowMs;
+                    const livePts = pure2DFlightTrailLatLngs.length > 0
+                        ? [...pure2DFlightTrailLatLngs, [pure2DSmoothLat, pure2DSmoothLon]]
+                        : [[pure2DSmoothLat, pure2DSmoothLon]];
+                    pure2DTrailLine.setLatLngs(livePts);
+                }
             }
 
             if (pure2DFollowAircraft) {
-                window.pure2DMap.setView([pure2DSmoothLat, pure2DSmoothLon], window.pure2DMap.getZoom(), { animate: false });
+                const curZoom = window.pure2DMap.getZoom();
+                if (curZoom >= 17) {
+                    window.pure2DMap.setView([pure2DSmoothLat, pure2DSmoothLon], curZoom, { animate: false });
+                } else {
+                    const mapSz = window.pure2DMap.getSize();
+                    const acPt = window.pure2DMap.latLngToContainerPoint([pure2DSmoothLat, pure2DSmoothLon]);
+                    const distPx = Math.hypot(acPt.x - mapSz.x * 0.5, acPt.y - mapSz.y * 0.5);
+                    if (distPx >= 12 && (!window._pure2DLastPanMs || (nowMs - window._pure2DLastPanMs) >= 350)) {
+                        window._pure2DLastPanMs = nowMs;
+                        window.pure2DMap.panTo([pure2DSmoothLat, pure2DSmoothLon], { animate: true, duration: 0.35, easeLinearity: 1.0 });
+                    }
+                }
             }
         }
 
