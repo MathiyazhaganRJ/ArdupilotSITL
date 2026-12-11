@@ -6479,6 +6479,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
     <div id="canvas-container"></div>
     <div id="pure-2d-leaflet-map"></div>
+    <canvas id="pure2d-vector-canvas" style="position:fixed; top:0; left:0; width:100vw; height:100vh; z-index:3; pointer-events:none; display:none;"></canvas>
     <div id="pure-2d-controls-pill">
         <span style="color: #30d158; letter-spacing: 0.4px;">2D MAP</span>
         <button type="button" class="pure2d-pill-btn" onclick="if(window.pure2DMap)window.pure2DMap.zoomOut()" title="Zoom Out">-</button>
@@ -12752,8 +12753,8 @@ body:not(.dark-mode) .msg-toast-ticker {
                 pure2DMissionLine = L.polyline([], { color: '#30d158', weight: 2.5, opacity: 0.9, smoothFactor: 0, lineCap: 'round', lineJoin: 'round' }).addTo(map);
                 pure2DWpLayer = L.layerGroup().addTo(map);
                 pure2DTrailLine = L.polyline(pure2DFlightTrailLatLngs, { color: '#00e5ff', weight: 2.5, opacity: 0.9, smoothFactor: 0.6, lineCap: 'round', lineJoin: 'round' }).addTo(map);
-                pure2DHeadingLine = L.polyline([], { color: '#ff3b30', weight: 2.2, opacity: 0.92, lineCap: 'round' }).addTo(map);
-                pure2DTargetLine = L.polyline([], { color: '#00ff66', weight: 2.5, opacity: 0.95, lineCap: 'round' }).addTo(map);
+                pure2DHeadingLine = L.polyline([], { color: '#ff3b30', weight: 2.2, opacity: 0, lineCap: 'round' }).addTo(map);
+                pure2DTargetLine = L.polyline([], { color: '#00ff66', weight: 2.5, opacity: 0, lineCap: 'round' }).addTo(map);
                 pure2DAircraftMarker = L.marker([startLat, startLon], {
                     icon: _buildPure2DAircraftIcon(typeof planeHeading === 'number' ? planeHeading : 0),
                     zIndexOffset: 1000
@@ -12782,6 +12783,13 @@ body:not(.dark-mode) .msg-toast-ticker {
                     }
                 });
                 map.on('dblclick', () => centerPure2DOnAircraft());
+                map.on('zoomend', () => {
+                    if (pure2DTrailLine) {
+                        const z = map.getZoom();
+                        pure2DTrailLine.options.smoothFactor = (z < 15) ? 2.5 : ((z < 17) ? 1.5 : 0.6);
+                        pure2DTrailLine.redraw();
+                    }
+                });
 
                 window.pure2DMap = map;
                 syncPure2DWaypoints();
@@ -12831,26 +12839,80 @@ body:not(.dark-mode) .msg-toast-ticker {
                 pure2DSmoothLon += (targetLon - pure2DSmoothLon) * alphaPos;
             }
 
+            const mapSz = window.pure2DMap.getSize();
+            const curZoom = window.pure2DMap.getZoom();
+            const centerPx = window.pure2DMap.project(window.pure2DMap.getCenter(), curZoom);
+            const acProj = window.pure2DMap.project([pure2DSmoothLat, pure2DSmoothLon], curZoom);
+            const acScreenX = mapSz.x * 0.5 + (acProj.x - centerPx.x);
+            const acScreenY = mapSz.y * 0.5 + (acProj.y - centerPx.y);
+
             if (pure2DAircraftMarker) {
                 pure2DAircraftMarker.setLatLng([pure2DSmoothLat, pure2DSmoothLon]);
+                const layerPt = window.pure2DMap.latLngToLayerPoint([pure2DSmoothLat, pure2DSmoothLon]);
+                const subX = layerPt.x - Math.round(layerPt.x);
+                const subY = layerPt.y - Math.round(layerPt.y);
                 const svgEl = document.getElementById('mp2d-aircraft-svg');
                 if (svgEl) {
-                    svgEl.style.transform = `rotate(${pure2DSmoothHdg.toFixed(1)}deg)`;
+                    svgEl.style.transform = `translate3d(${subX.toFixed(2)}px, ${subY.toFixed(2)}px, 0) rotate(${pure2DSmoothHdg.toFixed(2)}deg)`;
                 }
             }
 
+            const hdgTip = _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, pure2DSmoothHdg, 450);
             if (pure2DHeadingLine) {
-                pure2DHeadingLine.setLatLngs(pure2DShowVectors ? [[pure2DSmoothLat, pure2DSmoothLon], _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, pure2DSmoothHdg, 450)] : []);
+                pure2DHeadingLine.setLatLngs(pure2DShowVectors ? [[pure2DSmoothLat, pure2DSmoothLon], hdgTip] : []);
             }
 
+            let tgtTip = null;
             if (pure2DTargetLine && Array.isArray(missionWaypoints)) {
                 const targetWp = pure2DShowVectors ? missionWaypoints.find(w => w && w.seq === currentMissionSeq && Math.abs(w.lat) > 0.001) : null;
                 if (targetWp) {
-                    pure2DTargetLine.setLatLngs([[pure2DSmoothLat, pure2DSmoothLon], [targetWp.lat, targetWp.lon]]);
+                    tgtTip = [targetWp.lat, targetWp.lon];
+                    pure2DTargetLine.setLatLngs([[pure2DSmoothLat, pure2DSmoothLon], tgtTip]);
                 } else if (pure2DShowVectors && typeof window.latestNavBearing === 'number' && !isNaN(window.latestNavBearing)) {
-                    pure2DTargetLine.setLatLngs([[pure2DSmoothLat, pure2DSmoothLon], _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, window.latestNavBearing, 450)]);
+                    tgtTip = _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, window.latestNavBearing, 450);
+                    pure2DTargetLine.setLatLngs([[pure2DSmoothLat, pure2DSmoothLon], tgtTip]);
                 } else {
                     pure2DTargetLine.setLatLngs([]);
+                }
+            }
+
+            // Render crisp HiDPI sub-pixel heading & target vectors on canvas overlay
+            const vecCanvas = document.getElementById('pure2d-vector-canvas');
+            if (vecCanvas) {
+                const dpr = Math.min(2, window.devicePixelRatio || 1);
+                const wPx = Math.max(1, Math.round(mapSz.x * dpr));
+                const hPx = Math.max(1, Math.round(mapSz.y * dpr));
+                if (vecCanvas.width !== wPx || vecCanvas.height !== hPx) {
+                    vecCanvas.width = wPx;
+                    vecCanvas.height = hPx;
+                }
+                const ctx = vecCanvas.getContext('2d');
+                if (ctx) {
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    ctx.clearRect(0, 0, mapSz.x, mapSz.y);
+                    if (pure2DShowVectors) {
+                        ctx.lineCap = 'round';
+                        if (tgtTip) {
+                            const tgtProj = window.pure2DMap.project(tgtTip, curZoom);
+                            const tx = mapSz.x * 0.5 + (tgtProj.x - centerPx.x);
+                            const ty = mapSz.y * 0.5 + (tgtProj.y - centerPx.y);
+                            ctx.strokeStyle = '#00ff66';
+                            ctx.lineWidth = 2.4;
+                            ctx.beginPath();
+                            ctx.moveTo(acScreenX, acScreenY);
+                            ctx.lineTo(tx, ty);
+                            ctx.stroke();
+                        }
+                        const hdgProj = window.pure2DMap.project(hdgTip, curZoom);
+                        const hx = mapSz.x * 0.5 + (hdgProj.x - centerPx.x);
+                        const hy = mapSz.y * 0.5 + (hdgProj.y - centerPx.y);
+                        ctx.strokeStyle = '#ff3b30';
+                        ctx.lineWidth = 2.2;
+                        ctx.beginPath();
+                        ctx.moveTo(acScreenX, acScreenY);
+                        ctx.lineTo(hx, hy);
+                        ctx.stroke();
+                    }
                 }
             }
 
@@ -12870,7 +12932,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     const distPx = Math.hypot(acPt.x - mapSz.x * 0.5, acPt.y - mapSz.y * 0.5);
                     if (distPx >= edgeMargin && (!window._pure2DLastPanMs || (nowMs - window._pure2DLastPanMs) >= 600)) {
                         window._pure2DLastPanMs = nowMs;
-                        window.pure2DMap.panTo([pure2DSmoothLat, pure2DSmoothLon], { animate: true, duration: 0.45, easeLinearity: 1.0 });
+                        window.pure2DMap.setView([pure2DSmoothLat, pure2DSmoothLon], curZoom, { animate: false });
                     }
                 }
             }
@@ -12970,8 +13032,10 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         function showPure2DMap(show) {
             const mapEl = document.getElementById('pure-2d-leaflet-map');
+            const vecEl = document.getElementById('pure2d-vector-canvas');
             const pillEl = document.getElementById('pure-2d-controls-pill');
             if (mapEl) mapEl.style.display = show ? 'block' : 'none';
+            if (vecEl) vecEl.style.display = show ? 'block' : 'none';
             if (pillEl) pillEl.style.display = show ? 'flex' : 'none';
             if (show) {
                 pure2DSmoothLat = null;
