@@ -12739,7 +12739,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 pure2DVectorRenderer = L.canvas({ padding: 0.5 });
                 pure2DMissionLine = L.polyline([], { color: '#30d158', weight: 2.5, opacity: 0.9, renderer: pure2DVectorRenderer }).addTo(map);
                 pure2DWpLayer = L.layerGroup().addTo(map);
-                pure2DTrailLine = L.polyline(pure2DFlightTrailLatLngs, { color: '#00e5ff', weight: 2.5, opacity: 0.9, renderer: pure2DVectorRenderer }).addTo(map);
+                pure2DTrailLine = L.polyline(pure2DFlightTrailLatLngs, { color: '#00e5ff', weight: 2.5, opacity: 0.9, smoothFactor: 0, lineCap: 'round', lineJoin: 'round', renderer: pure2DVectorRenderer }).addTo(map);
                 pure2DHeadingLine = L.polyline([], { color: '#ff3b30', weight: 2.2, opacity: 0.92, renderer: pure2DVectorRenderer }).addTo(map);
                 pure2DTargetLine = L.polyline([], { color: '#00ff66', weight: 2.5, opacity: 0.95, renderer: pure2DVectorRenderer }).addTo(map);
                 pure2DAircraftMarker = L.marker([startLat, startLon], {
@@ -12748,7 +12748,16 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }).addTo(map);
 
                 map.on('dragstart', () => {
-                    if (pure2DFollowAircraft) {
+                    if (pure2DTrailLine) {
+                const lastPt = pure2DFlightTrailLatLngs[pure2DFlightTrailLatLngs.length - 1];
+                if (!lastPt || Math.abs(lastPt[0] - pure2DSmoothLat) > 0.000012 || Math.abs(lastPt[1] - pure2DSmoothLon) > 0.000012) {
+                    pure2DFlightTrailLatLngs.push([pure2DSmoothLat, pure2DSmoothLon]);
+                    if (pure2DFlightTrailLatLngs.length > 8000) pure2DFlightTrailLatLngs.shift();
+                    pure2DTrailLine.setLatLngs(pure2DFlightTrailLatLngs);
+                }
+            }
+
+            if (pure2DFollowAircraft) {
                         pure2DFollowAircraft = false;
                         const btnF = document.getElementById('btn-pure2d-follow');
                         if (btnF) btnF.classList.remove('active');
@@ -12824,6 +12833,15 @@ body:not(.dark-mode) .msg-toast-ticker {
                     pure2DTargetLine.setLatLngs([[pure2DSmoothLat, pure2DSmoothLon], _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, window.latestNavBearing, 450)]);
                 } else {
                     pure2DTargetLine.setLatLngs([]);
+                }
+            }
+
+            if (pure2DTrailLine) {
+                const lastPt = pure2DFlightTrailLatLngs[pure2DFlightTrailLatLngs.length - 1];
+                if (!lastPt || Math.abs(lastPt[0] - pure2DSmoothLat) > 0.000012 || Math.abs(lastPt[1] - pure2DSmoothLon) > 0.000012) {
+                    pure2DFlightTrailLatLngs.push([pure2DSmoothLat, pure2DSmoothLon]);
+                    if (pure2DFlightTrailLatLngs.length > 8000) pure2DFlightTrailLatLngs.shift();
+                    pure2DTrailLine.setLatLngs(pure2DFlightTrailLatLngs);
                 }
             }
 
@@ -15795,10 +15813,12 @@ body:not(.dark-mode) .msg-toast-ticker {
                     window.currentPlaneLat = data.lat;
                     window.currentPlaneLon = data.lon;
                     if (Array.isArray(pure2DFlightTrailLatLngs)) {
-                        const lastPt = pure2DFlightTrailLatLngs[pure2DFlightTrailLatLngs.length - 1];
-                        if (!lastPt || Math.abs(lastPt[0] - data.lat) > 0.00004 || Math.abs(lastPt[1] - data.lon) > 0.00004) {
-                            pure2DFlightTrailLatLngs.push([data.lat, data.lon]);
-                            if (pure2DFlightTrailLatLngs.length > 5000) pure2DFlightTrailLatLngs.shift();
+                        if (typeof cameraMode === 'undefined' || cameraMode !== 'pure_2d') {
+                            const lastPt = pure2DFlightTrailLatLngs[pure2DFlightTrailLatLngs.length - 1];
+                            if (!lastPt || Math.abs(lastPt[0] - data.lat) > 0.000015 || Math.abs(lastPt[1] - data.lon) > 0.000015) {
+                                pure2DFlightTrailLatLngs.push([data.lat, data.lon]);
+                                if (pure2DFlightTrailLatLngs.length > 8000) pure2DFlightTrailLatLngs.shift();
+                            }
                         }
                         if (typeof updatePure2DAircraft === 'function') updatePure2DAircraft();
                     }
