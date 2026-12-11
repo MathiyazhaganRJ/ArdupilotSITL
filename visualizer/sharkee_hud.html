@@ -77,6 +77,7 @@ body.dark-mode #lxnav-mfd-widget,
 body.dark-mode #terrain-graph-container,
 body.dark-mode #actuators-panel-container,
 body.dark-mode #eis-widget,
+body.dark-mode #esc-widget,
 body.dark-mode #weather-widget {
     background: var(--panel-bg);
     backdrop-filter: blur(10px);
@@ -121,6 +122,7 @@ body:not(.dark-mode) #lxnav-mfd-widget,
 body:not(.dark-mode) #terrain-graph-container,
 body:not(.dark-mode) #actuators-panel-container,
 body:not(.dark-mode) #eis-widget,
+body:not(.dark-mode) #esc-widget,
 body:not(.dark-mode) #weather-widget {
     background: var(--panel-bg);
     backdrop-filter: blur(20px) saturate(180%);
@@ -2618,6 +2620,132 @@ body:not(.dark-mode) .msg-toast-ticker {
         /* ========================================================= */
         /* GARMIN GI 275 EIS AVIATION-GRADE ENGINE INSTRUMENT        */
         /* ========================================================= */
+        /* DEDICATED ESC TELEMETRY MONITOR                           */
+        /* ========================================================= */
+        #esc-widget {
+            position: absolute;
+            bottom: 190px;
+            right: 354px;
+            width: 340px;
+            min-width: 320px;
+            max-width: 360px;
+            max-height: 460px;
+            box-sizing: border-box;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 8px 10px;
+            box-shadow: var(--shadow);
+            z-index: 100;
+            user-select: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            overflow: hidden;
+            font-family: var(--font-mono);
+        }
+        #esc-widget, #esc-widget * {
+            text-shadow: none !important;
+        }
+        .esc-summary-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            padding: 5px 6px;
+            border-radius: 10px;
+            background: rgba(128, 128, 128, 0.08);
+            border: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+        .esc-sum-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+        }
+        .esc-sum-lbl {
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+        .esc-sum-val {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+        #esc-cards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .esc-card {
+            border-radius: 10px;
+            padding: 7px 8px;
+            background: rgba(128, 128, 128, 0.07);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .esc-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .esc-card-title {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+        .esc-card-role {
+            font-size: 9px;
+            font-weight: 700;
+            color: #ff9f0a;
+            margin-left: 5px;
+        }
+        .esc-card-watts {
+            font-size: 11px;
+            font-weight: 800;
+            color: #ff9f0a;
+        }
+        .esc-metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+        .esc-metric-cell {
+            background: rgba(0, 0, 0, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            padding: 3px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        body:not(.dark-mode) .esc-metric-cell {
+            background: rgba(15, 23, 42, 0.05);
+            border-color: rgba(0, 0, 0, 0.08);
+        }
+        .esc-m-lbl {
+            font-size: 7.5px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+        }
+        .esc-m-val {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        /* ========================================================= */
         #eis-widget {
             position: absolute;
             bottom: 190px;
@@ -4833,15 +4961,17 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <line x1="18" y1="12" x2="22" y2="12"></line>
             </svg>
         </button>
-        <button class="toolbar-btn active" id="btn-toggle-eis" title="Toggle GI 275 EIS Engine & System Monitor (Hotkey 'E')" onclick="toggleEisWidget()">
+        <button class="toolbar-btn active" id="btn-toggle-eis" title="Toggle GI 275 Power & Battery Monitor (Hotkey 'E')" onclick="toggleEisWidget()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M5 10h2l2-2h6l2 2h2v7h-2l-2 2H9l-2-2H5v-7z"></path>
-                <line x1="9" y1="5" x2="15" y2="5"></line>
-                <line x1="12" y1="5" x2="12" y2="8"></line>
-                <line x1="2" y1="11" x2="2" y2="16"></line>
-                <line x1="2" y1="13.5" x2="5" y2="13.5"></line>
-                <line x1="22" y1="10" x2="22" y2="17"></line>
-                <line x1="19" y1="13.5" x2="22" y2="13.5"></line>
+                <rect x="2" y="7" width="18" height="11" rx="2"></rect>
+                <line x1="22" y1="11" x2="22" y2="14"></line>
+                <polyline points="11 10 9 13 13 13 11 16"></polyline>
+            </svg>
+        </button>
+        <button class="toolbar-btn" id="btn-toggle-esc" title="Toggle Individual ESC Telemetry Monitor" onclick="toggleEscWidget()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M12 2v4m0 12v4M2 12h4m12 0h4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M19.07 4.93l-2.83 2.83M7.76 16.24l-2.83 2.83"></path>
             </svg>
         </button>
         <button class="toolbar-btn active" id="btn-toggle-compass" title="Toggle Avionics Compass Rose (Hotkey 'C')">
@@ -5770,16 +5900,13 @@ body:not(.dark-mode) .msg-toast-ticker {
     <div id="eis-widget" >
         <!-- Minimal Top Bar with Controls -->
         <div class="gi-top-bar" id="gi-header">
-            <span class="gi-inst-title">GI 275 EIS</span>
-                        <div class="gi-controls-row">
-                <button class="gi-mode-btn active" id="eis-btn-single" onclick="setEisEngineMode('single')">1 ENG</button>
-                <button class="gi-mode-btn" id="eis-btn-twin" onclick="setEisEngineMode('twin')">2 ENG</button>
-                <button class="gi-mode-btn" id="eis-btn-ch" onclick="cycleEisChannels()" title="Change ESC Channel Mapping">CH: ESC 1</button>
-                <button class="gi-btn-close" onclick="toggleEisWidget()" title="Close EIS">&times;</button>
+            <span class="gi-inst-title">GI 275 POWER</span>
+            <div class="gi-controls-row">
+                <button class="gi-btn-close" onclick="toggleEisWidget()" title="Close Power Monitor">&times;</button>
             </div>
         </div>
 
-        <!-- Top RPM Arch Box (Capsule) -->
+        <!-- Top Power Arch Box (Capsule) -->
         <div class="gi-rpm-capsule">
             <!-- Left: Throttle / Power % -->
             <div class="gi-capsule-side">
@@ -5787,7 +5914,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <span class="gi-capsule-sub">PWR LOAD</span>
             </div>
 
-            <!-- Center Arch: RPM -->
+            <!-- Center Arch: Pack Amps -->
             <div class="gi-arch-display">
                 <svg class="gi-arch-svg" viewBox="0 0 126 64">
                     <!-- White Arch Baseline -->
@@ -5798,16 +5925,14 @@ body:not(.dark-mode) .msg-toast-ticker {
                     <line x1="106" y1="52" x2="110" y2="52" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/>
                     <!-- Green Operating Zone -->
                     <path d="M 70 13 A 43 43 0 0 1 96 32" fill="none" stroke="#30d158" stroke-width="4.5"/>
-                    <!-- Redline Zone at High RPM -->
+                    <!-- Redline Zone -->
                     <path d="M 96 32 A 43 43 0 0 1 103 44" fill="none" stroke="#ff3b30" stroke-width="4.5" stroke-linecap="round"/>
                     <!-- Crisp White Inverted Triangle Pointer pointing at Arc -->
                     <polygon id="gi-ptr-rpm-polygon" points="63,9 58.5,1 67.5,1" fill="#ffffff"/>
-                    <!-- Second pointer for Twin Engine Mode -->
-                    <polygon id="gi-ptr-rpm2-polygon" points="63,9 58.5,1 67.5,1" fill="#ffd60a" />
                 </svg>
                 <div class="gi-arch-text-wrap">
-                    <span class="gi-arch-lbl">RPM</span>
-                    <span class="gi-arch-rpm-digits" id="gi-digits-rpm">0</span>
+                    <span class="gi-arch-lbl">AMPS</span>
+                    <span class="gi-arch-rpm-digits" id="gi-digits-rpm">0.0</span>
                 </div>
             </div>
 
@@ -5831,10 +5956,10 @@ body:not(.dark-mode) .msg-toast-ticker {
                 </div>
             </div>
 
-            <!-- Box 2: Single (ESC TEMP with Tape Slider) / Twin (R AMPS) -->
+            <!-- Box 2: Battery Temp with Tape Slider -->
             <div class="gi-grid-cell has-slider" id="gi-cell-box2">
                 <div class="gi-cell-title-row">
-                    <span class="gi-cell-tag" id="gi-tag-box2">ESC TEMP</span>
+                    <span class="gi-cell-tag" id="gi-tag-box2">BATT TEMP</span>
                     <span class="gi-cell-unit" id="gi-unit-box2">&deg;C</span>
                 </div>
                 <div class="gi-cell-val-wrap" id="gi-val-wrap-box2">
@@ -5921,6 +6046,32 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <span class="gi-stat-val" id="gi-stat-mah-consumed">0 mAh</span>
             </div>
         </div>
+    </div>
+
+    <!-- Dedicated Individual ESC Telemetry Monitor -->
+    <div id="esc-widget">
+        <div class="gi-top-bar" id="esc-header">
+            <span class="gi-inst-title">ESC TELEMETRY <span id="esc-count-badge" style="color: #ff9f0a; margin-left: 4px;">0 ESC</span></span>
+            <div class="gi-controls-row">
+                <span id="esc-telem-status" style="font-size: 8.5px; font-weight: 800; color: #94a3b8; margin-right: 4px;" title="Requires ESC_TELEMETRY (e.g. SIM_ESC_TELEM = 1 in SITL)">NO TELEM</span>
+                <button class="gi-btn-close" onclick="toggleEscWidget()" title="Close ESC Monitor">&times;</button>
+            </div>
+        </div>
+        <div class="esc-summary-bar">
+            <div class="esc-sum-item">
+                <span class="esc-sum-lbl">TOTAL WATTS</span>
+                <span class="esc-sum-val" id="esc-total-watts" style="color: #ff9f0a;">0 W</span>
+            </div>
+            <div class="esc-sum-item">
+                <span class="esc-sum-lbl">PEAK TEMP</span>
+                <span class="esc-sum-val" id="esc-peak-temp" style="color: #38bdf8;">--</span>
+            </div>
+            <div class="esc-sum-item">
+                <span class="esc-sum-lbl">MAX RPM</span>
+                <span class="esc-sum-val" id="esc-max-rpm" style="color: #30d158;">0</span>
+            </div>
+        </div>
+        <div id="esc-cards-container"></div>
     </div>
     </div>
 
@@ -9598,6 +9749,10 @@ body:not(.dark-mode) .msg-toast-ticker {
         const eisWidgetEl = document.getElementById('eis-widget');
         if (eisWidgetEl) {
             makeDraggable(eisWidgetEl, eisWidgetEl);
+        }
+        const escWidgetEl = document.getElementById('esc-widget');
+        if (escWidgetEl) {
+            makeDraggable(escWidgetEl, escWidgetEl);
         }
 
         // FMS CDU Navigation Panel Toggle
@@ -15699,6 +15854,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             } else if (data.type === 'ESC_TELEMETRY') {
                 am32Telemetry.hasHardwareTelem = true;
                 am32Telemetry.lastTelemTime = performance.now();
+                am32Telemetry.lastEscTelemTime = am32Telemetry.lastTelemTime;
                 const offset = data.channel_offset || 0;
                 if (Array.isArray(data.rpm)) {
                     data.rpm.forEach((v, i) => { am32Telemetry.rpm[offset + i] = v; });
@@ -16676,67 +16832,35 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (btnToggleEis) btnToggleEis.classList.remove('active');
         }
 
-        let eisPageMode = localStorage.getItem('eis_page_mode') || 'P';
+        let eisPageMode = 'P';
 
         function setEisPage(page) {
-            eisPageMode = page;
-            try { localStorage.setItem('eis_page_mode', eisPageMode); } catch(e) {}
+            eisPageMode = 'P';
             updateEisPageUI();
             if (typeof updateEisInstrument === 'function') updateEisInstrument();
         }
         window.setEisPage = setEisPage;
 
         function updateEisPageUI() {
-            const btnP = document.getElementById('eis-btn-page-p');
-            const btnE = document.getElementById('eis-btn-page-e');
-            if (btnP) btnP.classList.toggle('active', eisPageMode === 'P');
-            if (btnE) btnE.classList.toggle('active', eisPageMode === 'E');
-
             const archLbl = document.querySelector('.gi-arch-lbl');
             const tagBox2 = document.getElementById('gi-tag-box2');
-            if (eisPageMode === 'P') {
-                if (archLbl) archLbl.textContent = 'AMPS';
-                if (tagBox2) tagBox2.textContent = 'BATT TEMP';
-            } else {
-                if (archLbl) archLbl.textContent = 'RPM';
-                if (tagBox2) tagBox2.textContent = 'ESC TEMP';
-            }
+            if (archLbl) archLbl.textContent = 'AMPS';
+            if (tagBox2) tagBox2.textContent = 'BATT TEMP';
         }
         window.updateEisPageUI = updateEisPageUI;
 
         function setEisEngineMode(mode) {
-            eisEngineMode = mode;
-            localStorage.setItem('eis_engine_mode', eisEngineMode);
-            localStorage.setItem('eis_channel_manually_set', 'true');
+            eisEngineMode = 'single';
             updateEisModeUI();
             updateEisPageUI();
         }
 
         function updateEisModeUI() {
-            const isTwin = (eisEngineMode === 'twin');
-            if (eisBtnSingle) eisBtnSingle.classList.toggle('active', !isTwin);
-            if (eisBtnTwin) eisBtnTwin.classList.toggle('active', isTwin);
-
-            const ptrRpm2 = document.getElementById('gi-ptr-rpm2-polygon');
-            if (ptrRpm2) ptrRpm2.style.display = isTwin ? 'block' : 'none';
-
-            const ptrUp = document.getElementById('gi-ptr-box4-up');
-            if (ptrUp) ptrUp.style.display = isTwin ? 'block' : 'none';
-
             const trackBox2 = document.getElementById('gi-track-box2');
-            if (trackBox2) trackBox2.style.display = isTwin ? 'none' : 'flex';
+            if (trackBox2) trackBox2.style.display = 'flex';
             const cellBox2 = document.getElementById('gi-cell-box2');
-            if (cellBox2) cellBox2.classList.toggle('has-slider', !isTwin);
+            if (cellBox2) cellBox2.classList.add('has-slider');
 
-            if (eisBtnCh) {
-                if (!isTwin) {
-                    eisBtnCh.textContent = `CH: ESC ${eisSingleChannel}`;
-                } else {
-                    eisBtnCh.textContent = `L:${eisTwinLeftCh} | R:${eisTwinRightCh}`;
-                }
-            }
-
-            // Update box labels and units for Single vs Twin mode
             const lblBox1 = document.getElementById('gi-tag-box1');
             const lblBox2 = document.getElementById('gi-tag-box2');
             const lblBox3 = document.getElementById('gi-tag-box3');
@@ -16748,34 +16872,18 @@ body:not(.dark-mode) .msg-toast-ticker {
             const unitBox4 = document.getElementById('gi-unit-box4');
             const unitBox5 = document.getElementById('gi-unit-box5');
 
-            if (!isTwin) {
-                if (lblBox1) lblBox1.textContent = 'AMPS';
-                if (unitBox1) unitBox1.textContent = 'A';
-                if (lblBox2) lblBox2.textContent = (eisPageMode === 'P') ? 'BATT TEMP' : 'ESC TEMP';
-                if (unitBox2) unitBox2.innerHTML = '&deg;C';
-                if (lblBox3) lblBox3.textContent = 'POWER';
-                if (unitBox3) unitBox3.textContent = 'W';
-                if (lblBox4) lblBox4.textContent = 'mAH USED';
-                if (unitBox4) unitBox4.textContent = `/ ${batteryCapacityMah}`;
-                if (lblBox5) lblBox5.textContent = 'EFFICIENCY';
-                if (unitBox5) {
-                    unitBox5.textContent = 'FLT AVG';
-                    unitBox5.title = 'Flight Average Efficiency: Consumed mAh / Cumulative Distance (mAH/KM)';
-                }
-            } else {
-                if (lblBox1) lblBox1.textContent = `L AMPS (E${eisTwinLeftCh})`;
-                if (unitBox1) unitBox1.textContent = 'A';
-                if (lblBox2) lblBox2.textContent = `R AMPS (E${eisTwinRightCh})`;
-                if (unitBox2) unitBox2.textContent = 'A';
-                if (lblBox3) lblBox3.textContent = `L ESC TEMP`;
-                if (unitBox3) unitBox3.innerHTML = '&deg;C';
-                if (lblBox4) lblBox4.textContent = `R ESC TEMP`;
-                if (unitBox4) unitBox4.innerHTML = '&deg;C';
-                if (lblBox5) lblBox5.textContent = 'EFFICIENCY';
-                if (unitBox5) {
-                    unitBox5.textContent = 'FLT AVG';
-                    unitBox5.title = 'Flight Average Efficiency: Consumed mAh / Cumulative Distance (mAH/KM)';
-                }
+            if (lblBox1) lblBox1.textContent = 'PACK AMPS';
+            if (unitBox1) unitBox1.textContent = 'A';
+            if (lblBox2) lblBox2.textContent = 'BATT TEMP';
+            if (unitBox2) unitBox2.innerHTML = '&deg;C';
+            if (lblBox3) lblBox3.textContent = 'POWER';
+            if (unitBox3) unitBox3.textContent = 'W';
+            if (lblBox4) lblBox4.textContent = 'mAH USED';
+            if (unitBox4) unitBox4.textContent = `/ ${batteryCapacityMah}`;
+            if (lblBox5) lblBox5.textContent = 'EFFICIENCY';
+            if (unitBox5) {
+                unitBox5.textContent = 'FLT AVG';
+                unitBox5.title = 'Flight Average Efficiency: Consumed mAh / Cumulative Distance (mAH/KM)';
             }
         }
 
@@ -17226,290 +17334,132 @@ body:not(.dark-mode) .msg-toast-ticker {
             const colMuted = isDark ? '#64748b' : '#475569';
             const colText = isDark ? '#f8fafc' : '#0f172a';
 
-            let activeRpm1 = 0, activeRpm2 = 0;
-            let activeAmp1 = 0, activeAmp2 = 0;
-            let activeTemp1 = 0, activeTemp2 = 0;
-            let totAmp = 0, totWatt = 0, escTempMax = 0;
+            // Pure System Power & Battery Monitor (ESC telemetry is handled in #esc-widget)
+            const escSumAmps = (Array.isArray(am32Telemetry.current))
+                ? am32Telemetry.current.reduce((acc, v) => acc + ((typeof v === 'number' && v > 0) ? v : 0), 0)
+                : 0;
+            const totAmp = (genuineBattAmps > 0)
+                ? genuineBattAmps
+                : ((typeof am32Telemetry.total_current === 'number' && am32Telemetry.total_current > 0) ? am32Telemetry.total_current : escSumAmps);
+            const totWatt = packVolt * totAmp;
 
-            const modeledEscTemp = Math.round(30.0 + (throttleNorm * 32.0));
-            const resolveEscTemp = (raw) => {
-                let t = (typeof raw === 'number') ? raw : 0;
-                if (t > 0 && t < 1.0) t = Math.round(t * 100.0);
-                // When receiving live telemetry from ArduPilot/SITL, display genuine reported values directly
-                if (am32Telemetry.hasHardwareTelem) {
-                    return Math.round(t);
-                }
-                return (t > 0) ? Math.round(t) : modeledEscTemp;
-            };
+            // Top Arch: Total Pack AMPS + PWR LOAD %
+            const valPwr = document.getElementById('gi-num-pwr');
+            const valArchAmps = document.getElementById('gi-digits-rpm');
+            const ptrRpm = document.getElementById('gi-ptr-rpm-polygon');
+            const archLbl = document.querySelector('.gi-arch-lbl');
 
-            if (eisEngineMode === 'single') {
-                const ch = Math.max(0, Math.min(7, eisSingleChannel - 1));
-                activeRpm1 = am32Telemetry.rpm[ch] || 0;
-                activeAmp1 = am32Telemetry.current[ch] || 0;
-                activeTemp1 = resolveEscTemp(am32Telemetry.temperature[ch]);
-                escTempMax = activeTemp1;
+            if (valPwr) valPwr.textContent = `${throttlePercent}%`;
+            if (archLbl) archLbl.textContent = 'AMPS';
+            if (valArchAmps) valArchAmps.textContent = totAmp.toFixed(1);
+            const ampNorm = Math.max(0, Math.min(1, totAmp / 40.0));
+            setGiArchPointer(ptrRpm, (ampNorm > 0.02) ? ampNorm : Math.max(0.02, throttlePercent / 100.0));
 
-                // If ESC doesn't report shunt current (reporting idle <0.8A) while the vehicle is drawing power,
-                // prioritize the genuine flight controller battery current measurement!
-                if (genuineBattAmps > 0.5 && activeAmp1 <= 0.8) {
-                    activeAmp1 = genuineBattAmps;
-                }
-                totAmp = (genuineBattAmps > 0) ? genuineBattAmps : activeAmp1;
-                totWatt = packVolt * totAmp;
-
-                // Top Arch (P Mode = AMPS arch & digits; E Mode = RPM arch & digits)
-                const valPwr = document.getElementById('gi-num-pwr');
-                const valRpm = document.getElementById('gi-digits-rpm');
-                const ptrRpm = document.getElementById('gi-ptr-rpm-polygon');
-                const archLbl = document.querySelector('.gi-arch-lbl');
-
-                if (valPwr) valPwr.textContent = `${throttlePercent}%`;
-
-                if (eisPageMode === 'P') {
-                    if (archLbl) archLbl.textContent = 'AMPS';
-                    if (valRpm) valRpm.textContent = activeAmp1.toFixed(1);
-                    const ampNorm = Math.max(0, Math.min(1, activeAmp1 / 28.0));
-                    setGiArchPointer(ptrRpm, (ampNorm > 0.02) ? ampNorm : Math.max(0.02, throttlePercent / 100.0));
+            // Box 1: PACK AMPS
+            const valBox1 = document.getElementById('gi-val-box1');
+            if (valBox1) {
+                valBox1.textContent = totAmp.toFixed(1);
+                if (totAmp > 35.0) {
+                    valBox1.style.color = '#ff3b30';
+                    valBox1.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
+                } else if (totAmp > 22.0) {
+                    valBox1.style.color = '#ffd60a';
+                    valBox1.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
+                } else if (totAmp >= 5.0 && totAmp <= 18.0) {
+                    valBox1.style.color = '#30d158';
+                    valBox1.style.textShadow = '0 0 12px rgba(48,209,88,0.45)';
                 } else {
-                    if (archLbl) archLbl.textContent = 'RPM';
-                    if (valRpm) valRpm.textContent = Math.round(activeRpm1);
-                    const rpmNorm = Math.max(0, Math.min(1, activeRpm1 / 9500.0));
-                    setGiArchPointer(ptrRpm, rpmNorm);
+                    valBox1.style.color = '#38bdf8';
+                    valBox1.style.textShadow = '0 0 8px rgba(56,189,248,0.3)';
                 }
+            }
 
-                // Box 1: AMPS (Vibrant Green / Dynamic Cyan-Amber-Red)
-                const valBox1 = document.getElementById('gi-val-box1');
-                if (valBox1) {
-                    valBox1.textContent = activeAmp1.toFixed(1);
-                    if (activeAmp1 > 22.0) {
-                        valBox1.style.color = '#ff3b30'; // Redline
-                        valBox1.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
-                    } else if (activeAmp1 > 15.0) {
-                        valBox1.style.color = '#ffd60a'; // Caution
-                        valBox1.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
-                    } else if (activeAmp1 >= 5.0 && activeAmp1 <= 12.0) {
-                        valBox1.style.color = '#30d158'; // Cruise Green Operating Zone
-                        valBox1.style.textShadow = '0 0 12px rgba(48,209,88,0.45)';
-                    } else {
-                        valBox1.style.color = '#38bdf8'; // Normal idle / light draw cyan
-                        valBox1.style.textShadow = '0 0 8px rgba(56,189,248,0.3)';
-                    }
-                }
+            // Box 2: BATT TEMP (Digital Readout + Tape Slider)
+            const lblBox2 = document.getElementById('gi-tag-box2');
+            const valBox2 = document.getElementById('gi-val-box2');
+            const ptrBox2 = document.getElementById('gi-ptr-box2');
+            if (lblBox2) lblBox2.textContent = 'BATT TEMP';
 
-                // Box 2: BATT TEMP (in P mode) or ESC TEMP (in E mode) (Digital Readout + Physical Tape Slider Gauge)
-                const lblBox2 = document.getElementById('gi-tag-box2');
-                const valBox2 = document.getElementById('gi-val-box2');
-                const ptrBox2 = document.getElementById('gi-ptr-box2');
-
-                let displayedTemp = escTempMax;
-                if (eisPageMode === 'P') {
-                    if (lblBox2) lblBox2.textContent = 'BATT TEMP';
-                    if (typeof am32Telemetry.batt_temp === 'number' && am32Telemetry.batt_temp > 0) {
-                        displayedTemp = am32Telemetry.batt_temp;
-                    } else if (typeof latestBaroTemp === 'number' && latestBaroTemp > 0) {
-                        displayedTemp = latestBaroTemp;
-                    } else {
-                        displayedTemp = escTempMax || 41;
-                    }
-                } else {
-                    if (lblBox2) lblBox2.textContent = 'ESC TEMP';
-                    displayedTemp = escTempMax;
-                }
-
-                if (valBox2) {
-                    valBox2.textContent = Math.round(displayedTemp);
-                    if (displayedTemp > 80) {
-                        valBox2.style.color = '#ff3b30';
-                        valBox2.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
-                    } else if (displayedTemp > 65) {
-                        valBox2.style.color = '#ffd60a';
-                        valBox2.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
-                    } else {
-                        valBox2.style.color = '#38bdf8';
-                        valBox2.style.textShadow = '0 0 8px rgba(56,189,248,0.3)';
-                    }
-                }
-                if (ptrBox2) {
-                    // Normalize temperature from 20°C to 100°C across 5% - 95% track
-                    const tNorm = Math.max(0, Math.min(1, (escTempMax - 20) / 80.0));
-                    ptrBox2.style.left = `${Math.max(5, Math.min(95, tNorm * 90 + 5)).toFixed(1)}%`;
-                }
-
-                // Box 3: POWER (Electric Warm Orange / Gold)
-                const valBox3 = document.getElementById('gi-val-box3');
-                if (valBox3) {
-                    valBox3.textContent = Math.round(totWatt);
-                    if (totWatt > 1000) {
-                        valBox3.style.color = '#ff3b30';
-                        valBox3.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
-                    } else if (totWatt > 700) {
-                        valBox3.style.color = '#ffd60a';
-                        valBox3.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
-                    } else {
-                        valBox3.style.color = '#ff9f0a'; // Warm Electric Gold
-                        valBox3.style.textShadow = '0 0 10px rgba(255,159,10,0.4)';
-                    }
-                }
-
-                // Box 4: mAH Used (High-Visibility Electric Cyan)
-                const valBox4 = document.getElementById('gi-val-box4');
-                const unitBox4 = document.getElementById('gi-unit-box4');
-                const consumedMah = Math.round(am32Telemetry.consumed_mah);
-                if (valBox4) {
-                    valBox4.textContent = Math.round(consumedMah);
-                    const usedRatio = consumedMah / batteryCapacityMah;
-                    if (usedRatio > 0.90) {
-                        valBox4.style.color = '#ff3b30';
-                        valBox4.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
-                    } else if (usedRatio > 0.75) {
-                        valBox4.style.color = '#ffd60a';
-                        valBox4.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
-                    } else {
-                        valBox4.style.color = '#22d3ee'; // Electric Cyan
-                        valBox4.style.textShadow = '0 0 10px rgba(34,211,238,0.35)';
-                    }
-                }
-                if (unitBox4) unitBox4.textContent = `/ ${batteryCapacityMah}`;
-
-                // Box 5: Flight Average Efficiency (Consumed mAh / Distance in km)
-                let avgMahPerKm = '---';
-                const curConsumedMah = (typeof am32Telemetry.consumed_mah === 'number') ? am32Telemetry.consumed_mah : 0;
-                if (currentFlightDistKm > 0.05 && curConsumedMah > 1.0) {
-                    const avgVal = curConsumedMah / currentFlightDistKm;
-                    if (isFinite(avgVal) && avgVal > 0 && avgVal < 5000) {
-                        avgMahPerKm = Math.round(avgVal);
-                    }
-                }
-
-                const valBox5 = document.getElementById('gi-val-box5');
-                const unitBox5 = document.getElementById('gi-unit-box5');
-                if (unitBox5) {
-                    unitBox5.textContent = 'FLT AVG';
-                }
-
-                if (valBox5) {
-                    valBox5.textContent = avgMahPerKm;
-                    if (avgMahPerKm !== '---') {
-                        valBox5.style.color = colGreen; // Old vivid green (#30d158) in both light and dark mode
-                        valBox5.style.textShadow = 'none';
-                    } else {
-                        valBox5.style.color = colMuted; // Muted dashes
-                        valBox5.style.textShadow = 'none';
-                    }
-                }
+            let displayedTemp = 30;
+            if (typeof am32Telemetry.batt_temp === 'number' && am32Telemetry.batt_temp > 0) {
+                displayedTemp = am32Telemetry.batt_temp;
+            } else if (typeof latestBaroTemp === 'number' && latestBaroTemp > 0) {
+                displayedTemp = latestBaroTemp;
             } else {
-                const lCh = Math.max(0, Math.min(7, eisTwinLeftCh - 1));
-                const rCh = Math.max(0, Math.min(7, eisTwinRightCh - 1));
-                activeRpm1 = am32Telemetry.rpm[lCh] || 0;
-                activeRpm2 = am32Telemetry.rpm[rCh] || 0;
-                activeAmp1 = am32Telemetry.current[lCh] || 0;
-                activeAmp2 = am32Telemetry.current[rCh] || 0;
-                activeTemp1 = resolveEscTemp(am32Telemetry.temperature[lCh]);
-                activeTemp2 = resolveEscTemp(am32Telemetry.temperature[rCh]);
+                displayedTemp = Math.round(30.0 + throttleNorm * 14.0);
+            }
 
-                if (genuineBattAmps > 0.5 && (activeAmp1 <= 0.8 || activeAmp2 <= 0.8)) {
-                    activeAmp1 = genuineBattAmps / 2.0;
-                    activeAmp2 = genuineBattAmps / 2.0;
+            if (valBox2) {
+                valBox2.textContent = Math.round(displayedTemp);
+                if (displayedTemp > 60) {
+                    valBox2.style.color = '#ff3b30';
+                    valBox2.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
+                } else if (displayedTemp > 48) {
+                    valBox2.style.color = '#ffd60a';
+                    valBox2.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
+                } else {
+                    valBox2.style.color = '#38bdf8';
+                    valBox2.style.textShadow = '0 0 8px rgba(56,189,248,0.3)';
                 }
-                totAmp = (genuineBattAmps > 0) ? genuineBattAmps : (activeAmp1 + activeAmp2);
-                totWatt = packVolt * totAmp;
-                escTempMax = Math.max(activeTemp1, activeTemp2);
+            }
+            if (ptrBox2) {
+                const tNorm = Math.max(0, Math.min(1, (displayedTemp - 20) / 60.0));
+                ptrBox2.style.left = `${Math.max(5, Math.min(95, tNorm * 90 + 5)).toFixed(1)}%`;
+            }
 
-                // Top Arch with dual pointers
-                const valPwr = document.getElementById('gi-num-pwr');
-                const valRpm = document.getElementById('gi-digits-rpm');
-                const ptrRpm = document.getElementById('gi-ptr-rpm-polygon');
-                const ptrRpm2 = document.getElementById('gi-ptr-rpm2-polygon');
-
-                if (valPwr) valPwr.textContent = `${throttlePercent}%`;
-                if (valRpm) valRpm.textContent = Math.round(activeRpm1);
-                const rpmNorm1 = Math.max(0, Math.min(1, activeRpm1 / 9500.0));
-                const rpmNorm2 = Math.max(0, Math.min(1, activeRpm2 / 9500.0));
-                setGiArchPointer(ptrRpm, rpmNorm1);
-                setGiArchPointer(ptrRpm2, rpmNorm2);
-
-                // Box 1: L AMPS
-                const valBox1 = document.getElementById('gi-val-box1');
-                if (valBox1) {
-                    valBox1.textContent = activeAmp1.toFixed(1);
-                    if (activeAmp1 > 22.0) {
-                        valBox1.style.color = '#ff3b30';
-                        valBox1.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
-                    } else if (activeAmp1 > 15.0) {
-                        valBox1.style.color = '#ffd60a';
-                        valBox1.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
-                    } else if (activeAmp1 >= 5.0 && activeAmp1 <= 12.0) {
-                        valBox1.style.color = '#30d158';
-                        valBox1.style.textShadow = '0 0 12px rgba(0,230,0,0.45)';
-                    } else {
-                        valBox1.style.color = '#38bdf8';
-                        valBox1.style.textShadow = '0 0 8px rgba(56,189,248,0.3)';
-                    }
+            // Box 3: POWER (Watts)
+            const valBox3 = document.getElementById('gi-val-box3');
+            if (valBox3) {
+                valBox3.textContent = Math.round(totWatt);
+                if (totWatt > 1000) {
+                    valBox3.style.color = '#ff3b30';
+                    valBox3.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
+                } else if (totWatt > 700) {
+                    valBox3.style.color = '#ffd60a';
+                    valBox3.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
+                } else {
+                    valBox3.style.color = '#ff9f0a';
+                    valBox3.style.textShadow = '0 0 10px rgba(255,159,10,0.4)';
                 }
+            }
 
-                // Box 2: R AMPS
-                const valBox2 = document.getElementById('gi-val-box2');
-                if (valBox2) {
-                    valBox2.textContent = activeAmp2.toFixed(1);
-                    if (activeAmp2 > 22.0) {
-                        valBox2.style.color = '#ff3b30';
-                        valBox2.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
-                    } else if (activeAmp2 > 15.0) {
-                        valBox2.style.color = '#ffd60a';
-                        valBox2.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
-                    } else if (activeAmp2 >= 5.0 && activeAmp2 <= 12.0) {
-                        valBox2.style.color = '#30d158';
-                        valBox2.style.textShadow = '0 0 12px rgba(48,209,88,0.45)';
-                    } else {
-                        valBox2.style.color = '#38bdf8';
-                        valBox2.style.textShadow = '0 0 8px rgba(56,189,248,0.3)';
-                    }
+            // Box 4: mAH Used
+            const valBox4 = document.getElementById('gi-val-box4');
+            const unitBox4 = document.getElementById('gi-unit-box4');
+            const box4ConsumedMah = Math.round(am32Telemetry.consumed_mah);
+            if (valBox4) {
+                valBox4.textContent = box4ConsumedMah;
+                const usedRatio = box4ConsumedMah / batteryCapacityMah;
+                if (usedRatio > 0.90) {
+                    valBox4.style.color = '#ff3b30';
+                    valBox4.style.textShadow = '0 0 10px rgba(255,59,48,0.5)';
+                } else if (usedRatio > 0.75) {
+                    valBox4.style.color = '#ffd60a';
+                    valBox4.style.textShadow = '0 0 10px rgba(255,214,10,0.5)';
+                } else {
+                    valBox4.style.color = '#22d3ee';
+                    valBox4.style.textShadow = '0 0 10px rgba(34,211,238,0.35)';
                 }
+            }
+            if (unitBox4) unitBox4.textContent = `/ ${batteryCapacityMah}`;
 
-                // Box 3: L ESC TEMP
-                const valBox3 = document.getElementById('gi-val-box3');
-                if (valBox3) {
-                    valBox3.textContent = Math.round(activeTemp1);
-                    if (activeTemp1 > 80) valBox3.style.color = '#ff3b30';
-                    else if (activeTemp1 > 65) valBox3.style.color = '#ffd60a';
-                    else valBox3.style.color = '#ffffff';
+            // Box 5: Flight Average Efficiency (mAh / km)
+            let avgMahPerKm = '---';
+            const curConsumedMah = (typeof am32Telemetry.consumed_mah === 'number') ? am32Telemetry.consumed_mah : 0;
+            if (currentFlightDistKm > 0.05 && curConsumedMah > 1.0) {
+                const avgVal = curConsumedMah / currentFlightDistKm;
+                if (isFinite(avgVal) && avgVal > 0 && avgVal < 5000) {
+                    avgMahPerKm = Math.round(avgVal);
                 }
+            }
 
-                // Box 4: R ESC TEMP
-                const valBox4 = document.getElementById('gi-val-box4');
-                if (valBox4) {
-                    valBox4.textContent = Math.round(activeTemp2);
-                    if (activeTemp2 > 80) valBox4.style.color = '#ff3b30';
-                    else if (activeTemp2 > 65) valBox4.style.color = '#ffd60a';
-                    else valBox4.style.color = '#ffffff';
-                }
-
-                // Box 5: Flight Average Efficiency (Consumed mAh / Distance in km)
-                let avgMahPerKm = '---';
-                const curConsumedMah = (typeof am32Telemetry.consumed_mah === 'number') ? am32Telemetry.consumed_mah : 0;
-                if (currentFlightDistKm > 0.05 && curConsumedMah > 1.0) {
-                    const avgVal = curConsumedMah / currentFlightDistKm;
-                    if (isFinite(avgVal) && avgVal > 0 && avgVal < 5000) {
-                        avgMahPerKm = Math.round(avgVal);
-                    }
-                }
-
-                const valBox5 = document.getElementById('gi-val-box5');
-                const unitBox5 = document.getElementById('gi-unit-box5');
-                if (unitBox5) {
-                    unitBox5.textContent = 'FLT AVG';
-                }
-
-                if (valBox5) {
-                    valBox5.textContent = avgMahPerKm;
-                    if (avgMahPerKm !== '---') {
-                        valBox5.style.color = colGreen; // Old vivid green (#30d158) in both light and dark mode
-                        valBox5.style.textShadow = 'none';
-                    } else {
-                        valBox5.style.color = colMuted; // Muted dashes
-                        valBox5.style.textShadow = 'none';
-                    }
-                }
+            const valBox5 = document.getElementById('gi-val-box5');
+            const unitBox5 = document.getElementById('gi-unit-box5');
+            if (unitBox5) unitBox5.textContent = 'FLT AVG';
+            if (valBox5) {
+                valBox5.textContent = avgMahPerKm;
+                valBox5.style.color = (avgMahPerKm !== '---') ? colGreen : colMuted;
+                valBox5.style.textShadow = 'none';
             }
 
             // Top Arch Right: Battery Remaining % & Total Pack Capacity
@@ -17625,7 +17575,180 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
         }
 
-        setInterval(updateEisInstrument, 60);
+        setInterval(() => {
+            updateEisInstrument();
+            if (typeof updateEscInstrument === 'function') updateEscInstrument();
+        }, 60);
+
+        // ==========================================
+        // DEDICATED INDIVIDUAL ESC TELEMETRY PANEL
+        // ==========================================
+        let escWidgetVisible = (localStorage.getItem('esc_widget_visible') === '1');
+        let _lastEscSig = '';
+
+        function toggleEscWidget(forceState) {
+            const w = document.getElementById('esc-widget');
+            const btn = document.getElementById('btn-toggle-esc');
+            if (!w) return;
+            escWidgetVisible = (forceState !== undefined) ? !!forceState : !escWidgetVisible;
+            if (typeof resetPanelToDefaultSpot === 'function') resetPanelToDefaultSpot(w);
+            w.style.display = escWidgetVisible ? 'flex' : 'none';
+            if (btn) btn.classList.toggle('active', escWidgetVisible);
+            try { localStorage.setItem('esc_widget_visible', escWidgetVisible ? '1' : '0'); } catch(e) {}
+            if (escWidgetVisible) updateEscInstrument();
+        }
+        window.toggleEscWidget = toggleEscWidget;
+
+        if (escWidgetVisible) {
+            toggleEscWidget(true);
+        }
+
+        function detectEscChannels() {
+            const motors = [];
+            const throttles = [];
+            const usedSlots = new Set();
+
+            if (typeof getServoFunctionInfo === 'function') {
+                for (let ch = 1; ch <= 16; ch++) {
+                    const info = getServoFunctionInfo(ch);
+                    const code = info ? info.code : 0;
+                    if (code >= 33 && code <= 40) {
+                        const slot = code - 33;
+                        usedSlots.add(slot);
+                        motors.push({ ch, code, slot, label: info.name || `Motor ${slot + 1}` });
+                    } else if (code >= 81 && code <= 88) {
+                        const slot = 8 + (code - 81);
+                        usedSlots.add(slot);
+                        motors.push({ ch, code, slot, label: info.name || `Motor ${slot + 1}` });
+                    } else if (code === 70 || code === 73 || code === 74 || code === 31 || code === 32) {
+                        throttles.push({ ch, code, label: info.name || 'Throttle' });
+                    }
+                }
+            }
+
+            let nextFreeSlot = 0;
+            throttles.forEach(t => {
+                while (usedSlots.has(nextFreeSlot) && nextFreeSlot < 16) nextFreeSlot++;
+                t.slot = nextFreeSlot;
+                usedSlots.add(nextFreeSlot);
+            });
+
+            const combined = [...motors, ...throttles].sort((a, b) => a.ch - b.ch);
+            if (combined.length === 0) {
+                combined.push({ ch: 3, code: 70, slot: 0, label: 'Throttle' });
+            }
+            return combined.map((item, idx) => ({ ...item, escNum: idx + 1 }));
+        }
+        window.detectEscChannels = detectEscChannels;
+
+        function updateEscInstrument() {
+            if (!escWidgetVisible) return;
+            const escWidget = document.getElementById('esc-widget');
+            const container = document.getElementById('esc-cards-container');
+            if (!escWidget || !container) return;
+
+            const escs = detectEscChannels();
+            const sig = escs.map(e => `${e.ch}:${e.code}`).join(',');
+            if (sig !== _lastEscSig) {
+                _lastEscSig = sig;
+                container.innerHTML = escs.map(e => `
+                    <div class="esc-card" id="esc-card-${e.escNum}">
+                        <div class="esc-card-head">
+                            <div>
+                                <span class="esc-card-title">ESC ${e.escNum}</span>
+                                <span class="esc-card-role">CH${e.ch} &middot; ${e.label}</span>
+                            </div>
+                            <span class="esc-card-watts" id="esc-watts-${e.escNum}">-- W</span>
+                        </div>
+                        <div class="esc-metrics-grid">
+                            <div class="esc-metric-cell">
+                                <span class="esc-m-lbl">RPM</span>
+                                <span class="esc-m-val" id="esc-rpm-${e.escNum}">--</span>
+                            </div>
+                            <div class="esc-metric-cell">
+                                <span class="esc-m-lbl">TEMP</span>
+                                <span class="esc-m-val" id="esc-temp-${e.escNum}">--</span>
+                            </div>
+                            <div class="esc-metric-cell">
+                                <span class="esc-m-lbl">VOLT</span>
+                                <span class="esc-m-val" id="esc-volt-${e.escNum}">--</span>
+                            </div>
+                            <div class="esc-metric-cell">
+                                <span class="esc-m-lbl">CURR</span>
+                                <span class="esc-m-val" id="esc-curr-${e.escNum}">--</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                const countBadge = document.getElementById('esc-count-badge');
+                if (countBadge) countBadge.textContent = `${escs.length} ESC${escs.length === 1 ? '' : 's'}`;
+            }
+
+            const now = performance.now();
+            const hasLiveEsc = typeof am32Telemetry.lastEscTelemTime === 'number' && (now - am32Telemetry.lastEscTelemTime) <= 3000;
+            const statusEl = document.getElementById('esc-telem-status');
+            if (statusEl) {
+                statusEl.textContent = hasLiveEsc ? 'LIVE' : 'NO TELEM';
+                statusEl.style.color = hasLiveEsc ? '#30d158' : '#94a3b8';
+            }
+
+            let totalWatts = 0;
+            let peakTemp = -999;
+            let maxRpm = 0;
+
+            escs.forEach(e => {
+                const slot = e.slot;
+                const rpm = (Array.isArray(am32Telemetry.rpm) && typeof am32Telemetry.rpm[slot] === 'number') ? am32Telemetry.rpm[slot] : null;
+                const volt = (Array.isArray(am32Telemetry.voltage) && typeof am32Telemetry.voltage[slot] === 'number') ? am32Telemetry.voltage[slot] : null;
+                const curr = (Array.isArray(am32Telemetry.current) && typeof am32Telemetry.current[slot] === 'number') ? am32Telemetry.current[slot] : null;
+                const temp = (Array.isArray(am32Telemetry.temperature) && typeof am32Telemetry.temperature[slot] === 'number') ? am32Telemetry.temperature[slot] : null;
+
+                const hasSlotData = hasLiveEsc && (rpm !== null || volt !== null || curr !== null || temp !== null);
+                const watts = (hasSlotData && volt !== null && curr !== null) ? (volt * curr) : null;
+
+                if (watts !== null) totalWatts += watts;
+                if (hasSlotData && temp !== null && temp > peakTemp) peakTemp = temp;
+                if (hasSlotData && rpm !== null && rpm > maxRpm) maxRpm = rpm;
+
+                const elRpm = document.getElementById(`esc-rpm-${e.escNum}`);
+                const elTemp = document.getElementById(`esc-temp-${e.escNum}`);
+                const elVolt = document.getElementById(`esc-volt-${e.escNum}`);
+                const elCurr = document.getElementById(`esc-curr-${e.escNum}`);
+                const elWatts = document.getElementById(`esc-watts-${e.escNum}`);
+
+                if (elRpm) elRpm.textContent = (hasSlotData && rpm !== null) ? Math.round(rpm).toLocaleString() : '--';
+                if (elTemp) {
+                    if (hasSlotData && temp !== null) {
+                        const tVal = Math.round(temp);
+                        elTemp.textContent = `${tVal}\u00B0C`;
+                        elTemp.style.color = (tVal > 80) ? '#ff3b30' : ((tVal > 65) ? '#ffd60a' : '#30d158');
+                    } else {
+                        elTemp.textContent = '--';
+                        elTemp.style.color = 'var(--text-primary)';
+                    }
+                }
+                if (elVolt) elVolt.textContent = (hasSlotData && volt !== null) ? `${volt.toFixed(1)}V` : '--';
+                if (elCurr) elCurr.textContent = (hasSlotData && curr !== null) ? `${curr.toFixed(1)}A` : '--';
+                if (elWatts) elWatts.textContent = (watts !== null) ? `${Math.round(watts)} W` : '-- W';
+            });
+
+            const elTotW = document.getElementById('esc-total-watts');
+            const elPeakT = document.getElementById('esc-peak-temp');
+            const elMaxR = document.getElementById('esc-max-rpm');
+            if (elTotW) elTotW.textContent = hasLiveEsc ? `${Math.round(totalWatts)} W` : '-- W';
+            if (elPeakT) {
+                if (hasLiveEsc && peakTemp > -900) {
+                    const pt = Math.round(peakTemp);
+                    elPeakT.textContent = `${pt}\u00B0C`;
+                    elPeakT.style.color = (pt > 80) ? '#ff3b30' : ((pt > 65) ? '#ffd60a' : '#38bdf8');
+                } else {
+                    elPeakT.textContent = '--';
+                    elPeakT.style.color = '#38bdf8';
+                }
+            }
+            if (elMaxR) elMaxR.textContent = hasLiveEsc ? Math.round(maxRpm).toLocaleString() : '--';
+        }
+        window.updateEscInstrument = updateEscInstrument;
 
         // ==========================================
         // CORV-GCS 3D MAP & TACTICAL HUD CONTROLLER
