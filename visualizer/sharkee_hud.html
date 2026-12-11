@@ -15875,6 +15875,20 @@ body:not(.dark-mode) .msg-toast-ticker {
                     });
                 }
                 if (data.total_current !== undefined) am32Telemetry.total_current = data.total_current;
+            } else if (data.type === 'ESC_STATUS') {
+                am32Telemetry.hasHardwareTelem = true;
+                am32Telemetry.lastTelemTime = performance.now();
+                am32Telemetry.lastEscTelemTime = am32Telemetry.lastTelemTime;
+                const baseIdx = data.index || 0;
+                if (Array.isArray(data.rpm)) {
+                    data.rpm.forEach((v, i) => { am32Telemetry.rpm[baseIdx + i] = v; });
+                }
+                if (Array.isArray(data.voltage)) {
+                    data.voltage.forEach((v, i) => { am32Telemetry.voltage[baseIdx + i] = v; });
+                }
+                if (Array.isArray(data.current)) {
+                    data.current.forEach((v, i) => { am32Telemetry.current[baseIdx + i] = v; });
+                }
             } else if (data.type === 'BATTERY_STATUS') {
                 am32Telemetry.hasHardwareTelem = true;
                 am32Telemetry.lastTelemTime = performance.now();
@@ -17604,40 +17618,28 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
 
         function detectEscChannels() {
-            const motors = [];
-            const throttles = [];
-            const usedSlots = new Set();
+            const found = [];
 
             if (typeof getServoFunctionInfo === 'function') {
                 for (let ch = 1; ch <= 16; ch++) {
                     const info = getServoFunctionInfo(ch);
                     const code = info ? info.code : 0;
-                    if (code >= 33 && code <= 40) {
-                        const slot = code - 33;
-                        usedSlots.add(slot);
-                        motors.push({ ch, code, slot, label: info.name || `Motor ${slot + 1}` });
-                    } else if (code >= 81 && code <= 88) {
-                        const slot = 8 + (code - 81);
-                        usedSlots.add(slot);
-                        motors.push({ ch, code, slot, label: info.name || `Motor ${slot + 1}` });
-                    } else if (code === 70 || code === 73 || code === 74 || code === 31 || code === 32) {
-                        throttles.push({ ch, code, label: info.name || 'Throttle' });
+                    if ((code >= 33 && code <= 40) || (code >= 81 && code <= 88) ||
+                        code === 70 || code === 73 || code === 74 || code === 31 || code === 32) {
+                        found.push({
+                            ch,
+                            code,
+                            slot: ch - 1,
+                            label: info.name || `CH${ch}`
+                        });
                     }
                 }
             }
 
-            let nextFreeSlot = 0;
-            throttles.forEach(t => {
-                while (usedSlots.has(nextFreeSlot) && nextFreeSlot < 16) nextFreeSlot++;
-                t.slot = nextFreeSlot;
-                usedSlots.add(nextFreeSlot);
-            });
-
-            const combined = [...motors, ...throttles].sort((a, b) => a.ch - b.ch);
-            if (combined.length === 0) {
-                combined.push({ ch: 3, code: 70, slot: 0, label: 'Throttle' });
+            if (found.length === 0) {
+                found.push({ ch: 3, code: 70, slot: 2, label: 'Throttle' });
             }
-            return combined.map((item, idx) => ({ ...item, escNum: idx + 1 }));
+            return found.map((item, idx) => ({ ...item, escNum: idx + 1 }));
         }
         window.detectEscChannels = detectEscChannels;
 
@@ -17686,26 +17688,53 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             const now = performance.now();
             const hasLiveEsc = typeof am32Telemetry.lastEscTelemTime === 'number' && (now - am32Telemetry.lastEscTelemTime) <= 3000;
+            const servosArr = (typeof latestServos !== 'undefined' && Array.isArray(latestServos) && latestServos.length > 0)
+                ? latestServos
+                : ((typeof servoSpeeds !== 'undefined' && Array.isArray(servoSpeeds)) ? servoSpeeds : []);
+            const hasPwmData = servosArr.some(v => typeof v === 'number' && v > 0);
+            const packVolt = (typeof am32Telemetry.pack_voltage === 'number' && am32Telemetry.pack_voltage > 3.0) ? am32Telemetry.pack_voltage : 24.0;
+
             const statusEl = document.getElementById('esc-telem-status');
             if (statusEl) {
-                statusEl.textContent = hasLiveEsc ? 'LIVE' : 'NO TELEM';
-                statusEl.style.color = hasLiveEsc ? '#30d158' : '#94a3b8';
+                if (hasLiveEsc) {
+                    statusEl.textContent = 'LIVE';
+                    statusEl.style.color = '#30d158';
+                } else if (hasPwmData) {
+                    statusEl.textContent = 'PWM EST';
+                    statusEl.style.color = '#ff9f0a';
+                } else {
+                    statusEl.textContent = 'NO TELEM';
+                    statusEl.style.color = '#94a3b8';
+                }
             }
 
             let totalWatts = 0;
             let peakTemp = -999;
             let maxRpm = 0;
+            let anyShown = false;
 
             escs.forEach(e => {
                 const slot = e.slot;
-                const rpm = (Array.isArray(am32Telemetry.rpm) && typeof am32Telemetry.rpm[slot] === 'number') ? am32Telemetry.rpm[slot] : null;
-                const volt = (Array.isArray(am32Telemetry.voltage) && typeof am32Telemetry.voltage[slot] === 'number') ? am32Telemetry.voltage[slot] : null;
-                const curr = (Array.isArray(am32Telemetry.current) && typeof am32Telemetry.current[slot] === 'number') ? am32Telemetry.current[slot] : null;
-                const temp = (Array.isArray(am32Telemetry.temperature) && typeof am32Telemetry.temperature[slot] === 'number') ? am32Telemetry.temperature[slot] : null;
+                let rpm = null, volt = null, curr = null, temp = null;
 
-                const hasSlotData = hasLiveEsc && (rpm !== null || volt !== null || curr !== null || temp !== null);
+                if (hasLiveEsc) {
+                    rpm = (Array.isArray(am32Telemetry.rpm) && typeof am32Telemetry.rpm[slot] === 'number') ? am32Telemetry.rpm[slot] : null;
+                    volt = (Array.isArray(am32Telemetry.voltage) && typeof am32Telemetry.voltage[slot] === 'number') ? am32Telemetry.voltage[slot] : null;
+                    curr = (Array.isArray(am32Telemetry.current) && typeof am32Telemetry.current[slot] === 'number') ? am32Telemetry.current[slot] : null;
+                    temp = (Array.isArray(am32Telemetry.temperature) && typeof am32Telemetry.temperature[slot] === 'number') ? am32Telemetry.temperature[slot] : null;
+                } else if (hasPwmData) {
+                    const pwm = (typeof servosArr[slot] === 'number') ? servosArr[slot] : 1000;
+                    const tNorm = (pwm > 1050) ? Math.max(0, Math.min(1, (pwm - 1000) / 1000.0)) : 0;
+                    rpm = (tNorm > 0.02) ? Math.round(1600 + Math.pow(tNorm, 0.9) * 7400) : 0;
+                    volt = packVolt;
+                    curr = (tNorm > 0.02) ? (0.4 + Math.pow(tNorm, 1.7) * 28.0) : 0.2;
+                    temp = Math.round(30 + tNorm * 35);
+                }
+
+                const hasSlotData = (rpm !== null || volt !== null || curr !== null || temp !== null);
                 const watts = (hasSlotData && volt !== null && curr !== null) ? (volt * curr) : null;
 
+                if (hasSlotData) anyShown = true;
                 if (watts !== null) totalWatts += watts;
                 if (hasSlotData && temp !== null && temp > peakTemp) peakTemp = temp;
                 if (hasSlotData && rpm !== null && rpm > maxRpm) maxRpm = rpm;
@@ -17735,9 +17764,9 @@ body:not(.dark-mode) .msg-toast-ticker {
             const elTotW = document.getElementById('esc-total-watts');
             const elPeakT = document.getElementById('esc-peak-temp');
             const elMaxR = document.getElementById('esc-max-rpm');
-            if (elTotW) elTotW.textContent = hasLiveEsc ? `${Math.round(totalWatts)} W` : '-- W';
+            if (elTotW) elTotW.textContent = anyShown ? `${Math.round(totalWatts)} W` : '-- W';
             if (elPeakT) {
-                if (hasLiveEsc && peakTemp > -900) {
+                if (anyShown && peakTemp > -900) {
                     const pt = Math.round(peakTemp);
                     elPeakT.textContent = `${pt}\u00B0C`;
                     elPeakT.style.color = (pt > 80) ? '#ff3b30' : ((pt > 65) ? '#ffd60a' : '#38bdf8');
@@ -17746,7 +17775,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     elPeakT.style.color = '#38bdf8';
                 }
             }
-            if (elMaxR) elMaxR.textContent = hasLiveEsc ? Math.round(maxRpm).toLocaleString() : '--';
+            if (elMaxR) elMaxR.textContent = anyShown ? Math.round(maxRpm).toLocaleString() : '--';
         }
         window.updateEscInstrument = updateEscInstrument;
 
