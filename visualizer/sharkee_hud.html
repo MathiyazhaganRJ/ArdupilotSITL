@@ -12658,7 +12658,6 @@ body:not(.dark-mode) .msg-toast-ticker {
         let pure2DTrailLine = null;
         let pure2DMissionLine = null;
         let pure2DWpLayer = null;
-        let pure2DVectorRenderer = null;
         const pure2DFlightTrailLatLngs = [];
 
         let pure2DShowVectors = true;
@@ -12736,12 +12735,11 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }).addTo(map);
                 L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
 
-                pure2DVectorRenderer = L.canvas({ padding: 0.5 });
-                pure2DMissionLine = L.polyline([], { color: '#30d158', weight: 2.5, opacity: 0.9, renderer: pure2DVectorRenderer }).addTo(map);
+                pure2DMissionLine = L.polyline([], { color: '#30d158', weight: 2.5, opacity: 0.9, smoothFactor: 0, lineCap: 'round', lineJoin: 'round' }).addTo(map);
                 pure2DWpLayer = L.layerGroup().addTo(map);
-                pure2DTrailLine = L.polyline(pure2DFlightTrailLatLngs, { color: '#00e5ff', weight: 2.5, opacity: 0.9, smoothFactor: 0, lineCap: 'round', lineJoin: 'round', renderer: pure2DVectorRenderer }).addTo(map);
-                pure2DHeadingLine = L.polyline([], { color: '#ff3b30', weight: 2.2, opacity: 0.92, renderer: pure2DVectorRenderer }).addTo(map);
-                pure2DTargetLine = L.polyline([], { color: '#00ff66', weight: 2.5, opacity: 0.95, renderer: pure2DVectorRenderer }).addTo(map);
+                pure2DTrailLine = L.polyline(pure2DFlightTrailLatLngs, { color: '#00e5ff', weight: 2.5, opacity: 0.9, smoothFactor: 0, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+                pure2DHeadingLine = L.polyline([], { color: '#ff3b30', weight: 2.2, opacity: 0.92, lineCap: 'round' }).addTo(map);
+                pure2DTargetLine = L.polyline([], { color: '#00ff66', weight: 2.5, opacity: 0.95, lineCap: 'round' }).addTo(map);
                 pure2DAircraftMarker = L.marker([startLat, startLon], {
                     icon: _buildPure2DAircraftIcon(typeof planeHeading === 'number' ? planeHeading : 0),
                     zIndexOffset: 1000
