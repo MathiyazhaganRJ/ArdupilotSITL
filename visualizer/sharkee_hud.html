@@ -17713,19 +17713,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             let maxRpm = 0;
             let anyShown = false;
 
-            const battAmps = (typeof am32Telemetry.battery_current === 'number' && am32Telemetry.battery_current > 0) ? am32Telemetry.battery_current : 0;
-            // Precompute active weights if live ESCs report <= 0.85A stub current while FC battery current is drawing > 1A
-            const escWeights = escs.map(e => {
-                const slot = e.slot;
-                const r = (Array.isArray(am32Telemetry.rpm) && typeof am32Telemetry.rpm[slot] === 'number') ? am32Telemetry.rpm[slot] : 0;
-                const pwm = (typeof servosArr[slot] === 'number') ? servosArr[slot] : 1000;
-                if (pwm > 1050) return Math.max(0.05, (pwm - 1000) / 1000.0);
-                if (r > 100) return Math.max(0.05, r / 8000.0);
-                return 0;
-            });
-            const totalWeight = escWeights.reduce((a, b) => a + b, 0);
-
-            escs.forEach((e, idx) => {
+            escs.forEach(e => {
                 const slot = e.slot;
                 let rpm = null, volt = null, curr = null, temp = null;
 
@@ -17734,10 +17722,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                     volt = (Array.isArray(am32Telemetry.voltage) && typeof am32Telemetry.voltage[slot] === 'number') ? am32Telemetry.voltage[slot] : null;
                     curr = (Array.isArray(am32Telemetry.current) && typeof am32Telemetry.current[slot] === 'number') ? am32Telemetry.current[slot] : null;
                     temp = (Array.isArray(am32Telemetry.temperature) && typeof am32Telemetry.temperature[slot] === 'number') ? am32Telemetry.temperature[slot] : null;
-                    // SITL SIM_ESC_TELEM / shuntless ESCs often report <= 0.85A stub; distribute FC battery_current across spinning ESCs
-                    if ((curr === null || curr <= 0.85) && battAmps > 1.0 && totalWeight > 0 && escWeights[idx] > 0) {
-                        curr = battAmps * (escWeights[idx] / totalWeight);
-                    }
                 } else if (hasPwmData) {
                     const pwm = (typeof servosArr[slot] === 'number') ? servosArr[slot] : 1000;
                     const tNorm = (pwm > 1050) ? Math.max(0, Math.min(1, (pwm - 1000) / 1000.0)) : 0;
