@@ -12687,6 +12687,17 @@ body:not(.dark-mode) .msg-toast-ticker {
         let pure2DSmoothLon = null;
         let pure2DSmoothHdg = null;
         let pure2DLastStepMs = 0;
+        let _pure2DTrailDirty = false;
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && cameraMode === 'pure_2d') {
+                pure2DSmoothLat = null;
+                pure2DSmoothLon = null;
+                pure2DSmoothHdg = null;
+                pure2DLastStepMs = 0;
+                if (typeof stepPure2DAircraft === 'function') stepPure2DAircraft(false);
+            }
+        });
 
         function _buildPure2DAircraftIcon(hdgDeg) {
             const rot = (typeof hdgDeg === 'number' && !isNaN(hdgDeg)) ? hdgDeg : 0;
@@ -12843,24 +12854,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
             }
 
-            if (pure2DTrailLine) {
-                const lastPt = pure2DFlightTrailLatLngs[pure2DFlightTrailLatLngs.length - 1];
-                const dTrailM = lastPt
-                    ? Math.hypot((pure2DSmoothLat - lastPt[0]) * 111320.0, (pure2DSmoothLon - lastPt[1]) * 111320.0 * Math.cos(pure2DSmoothLat * Math.PI / 180.0))
-                    : 999;
-                let trailUpdated = false;
-                if (dTrailM >= 5.0) {
-                    pure2DFlightTrailLatLngs.push([pure2DSmoothLat, pure2DSmoothLon]);
-                    if (pure2DFlightTrailLatLngs.length > 8000) pure2DFlightTrailLatLngs.shift();
-                    trailUpdated = true;
-                }
-                if (trailUpdated || !window._pure2DTrailRedrawMs || (nowMs - window._pure2DTrailRedrawMs) >= 120) {
-                    window._pure2DTrailRedrawMs = nowMs;
-                    const livePts = pure2DFlightTrailLatLngs.length > 0
-                        ? [...pure2DFlightTrailLatLngs, [pure2DSmoothLat, pure2DSmoothLon]]
-                        : [[pure2DSmoothLat, pure2DSmoothLon]];
-                    pure2DTrailLine.setLatLngs(livePts);
-                }
+            if (pure2DTrailLine && _pure2DTrailDirty) {
+                _pure2DTrailDirty = false;
+                pure2DTrailLine.setLatLngs(pure2DFlightTrailLatLngs);
             }
 
             if (pure2DFollowAircraft) {
@@ -12870,10 +12866,11 @@ body:not(.dark-mode) .msg-toast-ticker {
                 } else {
                     const mapSz = window.pure2DMap.getSize();
                     const acPt = window.pure2DMap.latLngToContainerPoint([pure2DSmoothLat, pure2DSmoothLon]);
+                    const edgeMargin = Math.max(40, Math.min(mapSz.x, mapSz.y) * 0.25);
                     const distPx = Math.hypot(acPt.x - mapSz.x * 0.5, acPt.y - mapSz.y * 0.5);
-                    if (distPx >= 12 && (!window._pure2DLastPanMs || (nowMs - window._pure2DLastPanMs) >= 350)) {
+                    if (distPx >= edgeMargin && (!window._pure2DLastPanMs || (nowMs - window._pure2DLastPanMs) >= 600)) {
                         window._pure2DLastPanMs = nowMs;
-                        window.pure2DMap.panTo([pure2DSmoothLat, pure2DSmoothLon], { animate: true, duration: 0.35, easeLinearity: 1.0 });
+                        window.pure2DMap.panTo([pure2DSmoothLat, pure2DSmoothLon], { animate: true, duration: 0.45, easeLinearity: 1.0 });
                     }
                 }
             }
@@ -12977,12 +12974,19 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (mapEl) mapEl.style.display = show ? 'block' : 'none';
             if (pillEl) pillEl.style.display = show ? 'flex' : 'none';
             if (show) {
+                pure2DSmoothLat = null;
+                pure2DSmoothLon = null;
+                pure2DSmoothHdg = null;
+                pure2DLastStepMs = 0;
                 const map = ensurePure2DMap();
                 if (map) {
+                    map.invalidateSize();
+                    syncPure2DWaypoints();
+                    stepPure2DAircraft(false);
+                    updatePure2DAircraft();
                     setTimeout(() => {
                         map.invalidateSize();
-                        syncPure2DWaypoints();
-                        updatePure2DAircraft();
+                        stepPure2DAircraft(false);
                     }, 30);
                 }
             }
@@ -15842,15 +15846,14 @@ body:not(.dark-mode) .msg-toast-ticker {
                     window.currentPlaneLat = data.lat;
                     window.currentPlaneLon = data.lon;
                     if (Array.isArray(pure2DFlightTrailLatLngs)) {
-                        if (typeof cameraMode === 'undefined' || cameraMode !== 'pure_2d') {
-                            const lastPt = pure2DFlightTrailLatLngs[pure2DFlightTrailLatLngs.length - 1];
-                            const dTrailM = lastPt
-                                ? Math.hypot((data.lat - lastPt[0]) * 111320.0, (data.lon - lastPt[1]) * 111320.0 * Math.cos(data.lat * Math.PI / 180.0))
-                                : 999;
-                            if (dTrailM >= 5.0) {
-                                pure2DFlightTrailLatLngs.push([data.lat, data.lon]);
-                                if (pure2DFlightTrailLatLngs.length > 8000) pure2DFlightTrailLatLngs.shift();
-                            }
+                        const lastPt = pure2DFlightTrailLatLngs[pure2DFlightTrailLatLngs.length - 1];
+                        const dTrailM = lastPt
+                            ? Math.hypot((data.lat - lastPt[0]) * 111320.0, (data.lon - lastPt[1]) * 111320.0 * Math.cos(data.lat * Math.PI / 180.0))
+                            : 999;
+                        if (dTrailM >= 4.0) {
+                            pure2DFlightTrailLatLngs.push([data.lat, data.lon]);
+                            if (pure2DFlightTrailLatLngs.length > 8000) pure2DFlightTrailLatLngs.shift();
+                            _pure2DTrailDirty = true;
                         }
                         if (typeof updatePure2DAircraft === 'function') updatePure2DAircraft();
                     }
