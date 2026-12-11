@@ -4934,28 +4934,49 @@ body:not(.dark-mode) .msg-toast-ticker {
         </footer>
     </div>
 
-    <!-- Floating Toolbar (Green Marked Active Tools) -->
+    <!-- Floating Toolbar (Arranged: Map/View | Main Panel | Instruments/Propulsion | Tools/Utilities) -->
     <div class="floating-toolbar">
-        <button class="toolbar-btn" id="btn-pure-2d-map" onclick="togglePure2DMapMode()" title="Pure 2D Top-Down Map with 3D Aircraft (Hotkey '2')">
+        <button class="toolbar-btn" id="btn-toggle-corv-mode" title="Toggle 3D Map Mode: Flat vs Topography [Hotkey 'M'] (Switch to 3D: '1')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m8 3 4 8 5-5 5 10H2L8 3z"></path>
+            </svg>
+        </button>
+        <button class="toolbar-btn" id="btn-pure-2d-map" onclick="togglePure2DMapMode()" title="Switch to Pure 2D Map [Hotkey '2'] (Switch to 3D: '1')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
                 <line x1="9" y1="3" x2="9" y2="18"></line>
                 <line x1="15" y1="6" x2="15" y2="21"></line>
             </svg>
         </button>
-        <button class="toolbar-btn" id="btn-toggle-corv-mode" title="Toggle 2D Flat Satellite Map vs 3D Topography (Hotkey 'T' or 'V')">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m8 3 4 8 5-5 5 10H2L8 3z"></path>
+        <button class="toolbar-btn active" id="btn-toggle-waypoints" title="Toggle Waypoints Display [Hotkey 'W']">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+                <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
             </svg>
         </button>
-        <button class="toolbar-btn active" id="btn-toggle-ui" title="Toggle Control Panel (Hotkey 'U')">
+        <button class="toolbar-btn active" id="btn-toggle-trace" title="Toggle Flight Path Trace">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+        </button>
+        <button class="toolbar-btn" id="btn-refresh-map-waypoints" onclick="refreshAllMapAndWaypoints()" title="Refresh Map Tiles &amp; Waypoints [Hotkey 'R']">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+        </button>
+
+        <button class="toolbar-btn active" id="btn-toggle-ui" title="Toggle Flight Telemetry Panel [Hotkey 'F']">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="12" x2="21" y2="12"></line>
                 <line x1="3" y1="6" x2="21" y2="6"></line>
                 <line x1="3" y1="18" x2="21" y2="18"></line>
             </svg>
         </button>
-        <button class="toolbar-btn active" id="btn-toggle-lxnav" title="Toggle LXNAV Glass Cockpit PFD (Hotkey 'H')">
+
+        <button class="toolbar-btn active" id="btn-toggle-lxnav" title="Toggle HUD (LXNAV PFD / Hawk Vario) [Hotkey 'H']">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="12" y1="2" x2="12" y2="6"></line>
@@ -4964,45 +4985,26 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <line x1="18" y1="12" x2="22" y2="12"></line>
             </svg>
         </button>
-        <button class="toolbar-btn active" id="btn-toggle-eis" title="Toggle GI 275 Power & Battery Monitor (Hotkey 'E')" onclick="toggleEisWidget()">
+        <button class="toolbar-btn active" id="btn-toggle-compass" title="Toggle Compass Widget [Hotkey 'C']">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.3"></polygon>
+            </svg>
+        </button>
+        <button class="toolbar-btn active" id="btn-toggle-eis" title="Toggle Power / EIS Widget [Hotkey 'E']" onclick="toggleEisWidget()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="7" width="18" height="11" rx="2"></rect>
                 <line x1="22" y1="11" x2="22" y2="14"></line>
                 <polyline points="11 10 9 13 13 13 11 16"></polyline>
             </svg>
         </button>
-        <button class="toolbar-btn" id="btn-toggle-esc" title="Toggle Individual ESC Telemetry Monitor" onclick="toggleEscWidget()">
+        <button class="toolbar-btn" id="btn-toggle-esc" title="Toggle ESC Telemetry Panel [Hotkey 'I']" onclick="toggleEscWidget()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M12 2v4m0 12v4M2 12h4m12 0h4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M19.07 4.93l-2.83 2.83M7.76 16.24l-2.83 2.83"></path>
             </svg>
         </button>
-        <button class="toolbar-btn active" id="btn-toggle-compass" title="Toggle Avionics Compass Rose (Hotkey 'C')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.3"></polygon>
-            </svg>
-        </button>
-        <button class="toolbar-btn active" id="btn-toggle-waypoints" title="Toggle Waypoints Display (Hotkey 'W')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
-                <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
-            </svg>
-        </button>
-        <button class="toolbar-btn" id="btn-refresh-map-waypoints" onclick="refreshAllMapAndWaypoints()" title="Refresh Map Tiles &amp; Waypoints (Hotkey 'R')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="23 4 23 10 17 10"></polyline>
-                <polyline points="1 20 1 14 7 14"></polyline>
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
-        </button>
-        <button class="toolbar-btn active" id="btn-toggle-trace" title="Toggle Flight Path (Hotkey 'P')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-        </button>
-        <button class="toolbar-btn" id="btn-toggle-actuators" title="Toggle Outputs Panel [Hotkey 'O']" onclick="toggleActuatorsPanel()">
+        <button class="toolbar-btn" id="btn-toggle-actuators" title="Toggle Servo Outputs Panel [Hotkey 'O']" onclick="toggleActuatorsPanel()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="16" rx="2"></rect>
                 <line x1="12" y1="4" x2="12" y2="20"></line>
@@ -5010,26 +5012,32 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <line x1="17" y1="9" x2="17" y2="15"></line>
             </svg>
         </button>
-        <button class="toolbar-btn active" id="btn-toggle-graph" title="Toggle Terrain Profile Graph">
+        <button class="toolbar-btn active" id="btn-toggle-graph" title="Toggle Terrain Profile Graph [Hotkey 'T']">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
             </svg>
         </button>
-        <button class="toolbar-btn" id="btn-toggle-weather" title="Toggle Live Weather & Wind Simulation" onclick="toggleWeatherWidget()">
+
+        <button class="toolbar-btn" id="btn-toggle-weather" title="Toggle Weather &amp; Wind Panel [Hotkey 'Z']" onclick="toggleWeatherWidget()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
             </svg>
         </button>
-        <button class="toolbar-btn" id="btn-toggle-fms" title="Toggle FMS Dead Reckoning & Navigation CDU" onclick="toggleFmsPanel()">
+        <button class="toolbar-btn" id="btn-toggle-fms" title="Toggle FMS Dead Reckoning &amp; Navigation CDU" onclick="toggleFmsPanel()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
             </svg>
         </button>
-        <button class="toolbar-btn" id="btn-toggle-messages" title="Toggle Flight Messages (Hotkey 'M')">
+        <button class="toolbar-btn" id="btn-toggle-messages" title="Toggle Flight Messages">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
             <span id="toolbar-msg-dot" class="toolbar-dot-badge" style="display:none;"></span>
+        </button>
+        <button class="toolbar-btn" id="btn-toggle-params" title="Open Parameters Table [Hotkey 'P']" onclick="toggleParametersModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 6h16M4 12h16M4 18h10"></path>
+            </svg>
         </button>
         <button class="toolbar-btn" id="btn-open-cesium" title="Open 3D Terrain Map (Cesium)">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -5038,13 +5046,20 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
             </svg>
         </button>
-        <button class="toolbar-btn" id="btn-open-atis-pdf" title="Open ATIS EKF3 Dead Reckoning & EW Parameter Manual (PDF)">
+        <button class="toolbar-btn" id="btn-open-atis-pdf" title="Open ATIS EKF3 Dead Reckoning &amp; EW Parameter Manual (PDF)">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                 <polyline points="14 2 14 8 20 8"></polyline>
                 <line x1="16" y1="13" x2="8" y2="13"></line>
                 <line x1="16" y1="17" x2="8" y2="17"></line>
                 <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+        </button>
+        <button class="toolbar-btn" id="btn-close-all-panels" title="Close All / Restore Panels [Hotkey 'Q']" onclick="toggleCloseAllPanels()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
             </svg>
         </button>
     </div>
@@ -5062,7 +5077,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 <span class="panel-brand-title" style="font-size: 13px; font-weight: 800; letter-spacing: 0.5px; color: var(--text-primary); text-transform: uppercase;">Flight Telemetry</span>
             </div>
             <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
-                <button id="theme-toggle" class="icon-btn" title="Toggle Theme" style="width: 26px; height: 26px; font-size: 12px;">
+                <button id="theme-toggle" class="icon-btn" title="Toggle Light / Dark Mode [Hotkey 'L']" style="width: 26px; height: 26px; font-size: 12px;">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                     </svg>
@@ -5071,16 +5086,16 @@ body:not(.dark-mode) .msg-toast-ticker {
         </div>
 
         <div class="panel-nav-tabs">
-            <button id="tab-telemetry" class="panel-nav-tab active" title="Flight Telemetry Readouts">
+            <button id="tab-telemetry" class="panel-nav-tab active" title="Flight Telemetry [Hotkey 'F']">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
             </button>
-            <button id="tab-battery" class="panel-nav-tab" title="Mission Planner Battery & Power System">
+            <button id="tab-battery" class="panel-nav-tab" title="Battery &amp; Power [Hotkey 'B']">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect><line x1="22" y1="11" x2="22" y2="13"></line></svg>
             </button>
-            <button id="tab-airspace" class="panel-nav-tab" title="Airspace & Offline Maps">
+            <button id="tab-airspace" class="panel-nav-tab" title="Airspace &amp; Offline Maps [Hotkey 'A']">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
             </button>
-            <button id="tab-status" class="panel-nav-tab" title="Live Status Values (Search & Pin Chips)" style="position: relative;">
+            <button id="tab-status" class="panel-nav-tab" title="Live Status Values [Hotkey 'S']" style="position: relative;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
             </button>
         </div>
@@ -6474,6 +6489,29 @@ body:not(.dark-mode) .msg-toast-ticker {
             </div>
 
             <div id="modal-mavlink-notification" style="display: none; padding: 8px 10px; border-radius: 6px; font-size: 11px; font-family: monospace;"></div>
+        </div>
+    </div>
+
+    <!-- Parameters Table Modal (Hotkey 'P') -->
+    <div id="modal-parameters" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 2100; align-items: center; justify-content: center;">
+        <div style="background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 16px; width: 640px; max-width: 92vw; max-height: 82vh; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); color: var(--text-primary);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 13px; font-weight: 800; letter-spacing: 0.5px;">VEHICLE PARAMETERS <span id="params-modal-count" style="color: var(--accent); font-size: 11px; margin-left: 6px;">0</span></span>
+                <button type="button" onclick="toggleParametersModal(false)" style="background: transparent; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); padding: 2px 8px; cursor: pointer; font-weight: 700;">&times;</button>
+            </div>
+            <input type="text" id="params-modal-search" placeholder="Filter parameters (e.g. SERVO, SIM_ESC, BATT, TECS)..." style="width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--btn-bg); color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; outline: none;">
+            <div style="overflow-y: auto; flex: 1; border: 1px solid var(--border-color); border-radius: 8px;">
+                <table style="width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px;">
+                    <thead style="position: sticky; top: 0; background: var(--panel-bg); border-bottom: 1px solid var(--border-color);">
+                        <tr>
+                            <th style="text-align: left; padding: 6px 10px;">PARAMETER</th>
+                            <th style="text-align: right; padding: 6px 10px;">VALUE</th>
+                            <th style="text-align: right; padding: 6px 10px;">SOURCE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="params-modal-tbody"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -12275,34 +12313,187 @@ body:not(.dark-mode) .msg-toast-ticker {
             drToggleBtn.onclick = toggleDeadReckoningSim;
         }
 
-        window.addEventListener('keydown', (e) => {
-            if (false) {
-                if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-                toggleSixPackPanel();
+        function _renderParametersModalRows(filterText = '') {
+            const tbody = document.getElementById('params-modal-tbody');
+            const countEl = document.getElementById('params-modal-count');
+            if (!tbody) return;
+            const merged = Object.assign({}, currentVehicleParameters || {}, liveVehicleParameters || {});
+            const liveKeys = new Set(Object.keys(liveVehicleParameters || {}));
+            const q = (filterText || '').trim().toUpperCase();
+            const keys = Object.keys(merged).sort().filter(k => !q || k.toUpperCase().includes(q));
+            if (countEl) countEl.textContent = `${keys.length}`;
+            tbody.innerHTML = keys.slice(0, 600).map(k => {
+                const isLive = liveKeys.has(k);
+                return `<tr style="border-bottom: 1px solid rgba(255,255,255,0.06);">
+                    <td style="padding: 5px 10px; font-weight: 700;">${k}</td>
+                    <td style="padding: 5px 10px; text-align: right; color: var(--accent);">${merged[k]}</td>
+                    <td style="padding: 5px 10px; text-align: right; color: ${isLive ? '#30d158' : 'var(--text-secondary)'};">${isLive ? 'LIVE' : 'CACHE'}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="3" style="padding: 16px; text-align: center; color: var(--text-secondary);">No matching parameters</td></tr>`;
+        }
+
+        function toggleParametersModal(forceState) {
+            const modal = document.getElementById('modal-parameters');
+            const btn = document.getElementById('btn-toggle-params');
+            if (!modal) return;
+            const isOpen = (modal.style.display !== 'none' && window.getComputedStyle(modal).display !== 'none');
+            const shouldOpen = (forceState !== undefined) ? !!forceState : !isOpen;
+            modal.style.display = shouldOpen ? 'flex' : 'none';
+            if (btn) btn.classList.toggle('active', shouldOpen);
+            if (shouldOpen) {
+                const searchEl = document.getElementById('params-modal-search');
+                if (searchEl) {
+                    searchEl.oninput = () => _renderParametersModalRows(searchEl.value);
+                    _renderParametersModalRows(searchEl.value);
+                    setTimeout(() => searchEl.focus(), 30);
+                } else {
+                    _renderParametersModalRows('');
+                }
             }
-            // Ignore when typing in input boxes
-            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
-            if (e.key === 'd' || e.key === 'D') {
-                toggleDeadReckoningSim();
-            } else if (e.key === 'w' || e.key === 'W') {
-                toggleWaypoints();
-            } else if (e.key === 'p' || e.key === 'P') {
-                toggleFlightPath();
-            } else if (e.key === 'm' || e.key === 'M') {
-                toggleMessagesTab();
-            } else if (e.key === 'h' || e.key === 'H') {
-                toggleLxnavWidget();
-            } else if (e.key === 'e' || e.key === 'E') {
-                toggleEisWidget();
-            } else if (e.key === 'o' || e.key === 'O') {
-                toggleActuatorsPanel();
+        }
+        window.toggleParametersModal = toggleParametersModal;
+
+        let _savedOpenPanelsBeforeCloseAll = null;
+        function _isElShown(el) {
+            return !!el && el.style.display !== 'none' && window.getComputedStyle(el).display !== 'none';
+        }
+        function toggleCloseAllPanels() {
+            const btnCloseAll = document.getElementById('btn-close-all-panels');
+            const checks = {
+                ui: _isElShown(uiPanel),
+                compass: _isElShown(document.getElementById('compass-widget')),
+                eis: _isElShown(document.getElementById('eis-widget')),
+                esc: _isElShown(document.getElementById('esc-widget')),
+                lxnav: _isElShown(document.getElementById('lxnav-mfd-widget')),
+                actuators: _isElShown(document.getElementById('actuators-panel-container')),
+                graph: _isElShown(document.getElementById('terrain-graph-container')),
+                weather: _isElShown(document.getElementById('weather-widget')),
+                fms: _isElShown(document.getElementById('fms-widget')),
+                messages: _isElShown(document.getElementById('messages-drawer')),
+                params: _isElShown(document.getElementById('modal-parameters')),
+            };
+            const anyOpen = Object.values(checks).some(Boolean);
+            if (anyOpen) {
+                _savedOpenPanelsBeforeCloseAll = checks;
+                if (checks.ui && typeof toggleUiPanel === 'function') toggleUiPanel();
+                if (checks.compass && typeof toggleCompassWidget === 'function') toggleCompassWidget();
+                if (checks.eis && typeof toggleEisWidget === 'function') toggleEisWidget();
+                if (checks.esc && typeof toggleEscWidget === 'function') toggleEscWidget(false);
+                if (checks.lxnav && typeof toggleLxnavWidget === 'function') toggleLxnavWidget();
+                if (checks.actuators && typeof toggleActuatorsPanel === 'function') toggleActuatorsPanel();
+                if (checks.graph) { const bg = document.getElementById('btn-toggle-graph'); if (bg) bg.click(); }
+                if (checks.weather && typeof toggleWeatherWidget === 'function') toggleWeatherWidget();
+                if (checks.fms && typeof toggleFmsPanel === 'function') toggleFmsPanel(false);
+                if (checks.messages && typeof toggleMessagesTab === 'function') toggleMessagesTab();
+                if (checks.params) toggleParametersModal(false);
+                if (btnCloseAll) btnCloseAll.classList.add('active');
+            } else {
+                const s = _savedOpenPanelsBeforeCloseAll || {
+                    ui: true, compass: true, eis: true, lxnav: true, graph: true
+                };
+                if (s.ui && !_isElShown(uiPanel) && typeof toggleUiPanel === 'function') toggleUiPanel();
+                if (s.compass && !_isElShown(document.getElementById('compass-widget')) && typeof toggleCompassWidget === 'function') toggleCompassWidget();
+                if (s.eis && !_isElShown(document.getElementById('eis-widget')) && typeof toggleEisWidget === 'function') toggleEisWidget();
+                if (s.esc && !_isElShown(document.getElementById('esc-widget')) && typeof toggleEscWidget === 'function') toggleEscWidget(true);
+                if (s.lxnav && !_isElShown(document.getElementById('lxnav-mfd-widget')) && typeof toggleLxnavWidget === 'function') toggleLxnavWidget();
+                if (s.actuators && !_isElShown(document.getElementById('actuators-panel-container')) && typeof toggleActuatorsPanel === 'function') toggleActuatorsPanel();
+                if (s.graph && !_isElShown(document.getElementById('terrain-graph-container'))) { const bg = document.getElementById('btn-toggle-graph'); if (bg) bg.click(); }
+                if (s.weather && !_isElShown(document.getElementById('weather-widget')) && typeof toggleWeatherWidget === 'function') toggleWeatherWidget();
+                if (s.fms && !_isElShown(document.getElementById('fms-widget')) && typeof toggleFmsPanel === 'function') toggleFmsPanel(true);
+                if (s.messages && !_isElShown(document.getElementById('messages-drawer')) && typeof toggleMessagesTab === 'function') toggleMessagesTab();
+                if (btnCloseAll) btnCloseAll.classList.remove('active');
+            }
+        }
+        window.toggleCloseAllPanels = toggleCloseAllPanels;
+
+        function openMainTabShortcut(tabName, toggleIfAlreadyActive = false) {
+            const isVisible = _isElShown(uiPanel);
+            const curActive = (tabName === 'telemetry' && tabTelemetry?.classList.contains('active')) ||
+                              (tabName === 'battery' && tabBattery?.classList.contains('active')) ||
+                              (tabName === 'airspace' && tabAirspace?.classList.contains('active')) ||
+                              (tabName === 'status' && tabStatus?.classList.contains('active'));
+            if (toggleIfAlreadyActive && isVisible && curActive) {
+                toggleUiPanel();
+                return;
+            }
+            if (!isVisible && typeof toggleUiPanel === 'function') toggleUiPanel();
+            if (typeof switchPanelTab === 'function') switchPanelTab(tabName);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'F5' || (e.ctrlKey && (e.key === 'r' || e.key === 'R'))) {
+                window.location.reload();
+                return;
+            }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) {
+                if (e.key === 'Escape') {
+                    const pm = document.getElementById('modal-parameters');
+                    if (_isElShown(pm)) toggleParametersModal(false);
+                }
+                return;
+            }
+
+            const k = e.key.toLowerCase();
+            if (k === '1') {
+                if (typeof setMapEnvironment === 'function') {
+                    setMapEnvironment((typeof terrain3DEnabled !== 'undefined' && !terrain3DEnabled) ? '2d_in_3d' : '3d_terrain');
+                }
+            } else if (k === '2') {
+                if (typeof setMapEnvironment === 'function') setMapEnvironment('pure_2d');
+            } else if (k === 'c') {
+                if (typeof toggleCompassWidget === 'function') toggleCompassWidget();
+            } else if (k === 'e') {
+                if (typeof toggleEisWidget === 'function') toggleEisWidget();
+            } else if (k === 'h') {
+                if (typeof toggleLxnavWidget === 'function') toggleLxnavWidget();
+            } else if (k === 'w') {
+                if (typeof toggleWaypoints === 'function') toggleWaypoints();
+            } else if (k === 'm') {
+                if (typeof toggleTerrain3DMode === 'function') toggleTerrain3DMode();
+            } else if (k === 'f') {
+                openMainTabShortcut('telemetry', true);
+            } else if (k === 'o') {
+                if (typeof toggleActuatorsPanel === 'function') toggleActuatorsPanel();
+            } else if (k === 'q') {
+                toggleCloseAllPanels();
+            } else if (k === 'p') {
+                toggleParametersModal();
+            } else if (k === 'l') {
+                if (themeToggle) themeToggle.click();
+            } else if (k === 't') {
+                const bg = document.getElementById('btn-toggle-graph');
+                if (bg) bg.click();
+            } else if (k === 'a') {
+                openMainTabShortcut('airspace', true);
+            } else if (k === 'b') {
+                openMainTabShortcut('battery', true);
+            } else if (k === 's') {
+                openMainTabShortcut('status', true);
+            } else if (k === 'i') {
+                if (typeof toggleEscWidget === 'function') toggleEscWidget();
+            } else if (k === 'z') {
+                if (typeof toggleWeatherWidget === 'function') toggleWeatherWidget();
+            } else if (k === 'r') {
+                if (typeof refreshAllMapAndWaypoints === 'function') refreshAllMapAndWaypoints();
+            } else if (k === 'd') {
+                if (typeof toggleDeadReckoningSim === 'function') toggleDeadReckoningSim();
             } else if (e.key === '[' || e.key === '{') {
-                prevLxnavPage();
+                if (typeof prevLxnavPage === 'function') prevLxnavPage();
             } else if (e.key === ']' || e.key === '}') {
-                nextLxnavPage();
+                if (typeof nextLxnavPage === 'function') nextLxnavPage();
+            } else if (e.key === '+' || e.key === '=') {
+                if (typeof cameraMode !== 'undefined' && cameraMode === 'corv_chase') {
+                    corvChaseTargetDist = Math.max(6.0, corvChaseTargetDist * 0.82);
+                }
+            } else if (e.key === '-' || e.key === '_') {
+                if (typeof cameraMode !== 'undefined' && cameraMode === 'corv_chase') {
+                    corvChaseTargetDist = Math.min(1200.0, corvChaseTargetDist * 1.22);
+                }
             } else if (e.key === 'Escape') {
-                const isVisible = uiPanel && (uiPanel.style.display !== 'none' && window.getComputedStyle(uiPanel).display !== 'none');
-                if (isVisible) {
+                if (_isElShown(document.getElementById('modal-parameters'))) {
+                    toggleParametersModal(false);
+                } else if (_isElShown(uiPanel)) {
                     toggleUiPanel();
                 }
             }
@@ -18464,43 +18655,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                 setCameraMode('follow');
             }
         }
-
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'F5' || (e.ctrlKey && (e.key === 'r' || e.key === 'R'))) {
-                window.location.reload();
-                return;
-            }
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-            if (e.key === 'v' || e.key === 'V') {
-                // Toggle 2D Flat Satellite Map vs 3D Topography
-                toggleTerrain3DMode();
-            } else if (e.key === 'e' || e.key === 'E') {
-                toggleEisWidget();
-            } else if (e.key === 'c' || e.key === 'C') {
-                toggleCompassWidget();
-            } else if (e.key === 'm' || e.key === 'M') {
-                // Toggle Corv-GCS Tactical Wireframe vs Satellite Mode
-                terrainWireframeMode = !terrainWireframeMode;
-                if (typeof setTerrainWireframeMode === 'function') setTerrainWireframeMode(terrainWireframeMode);
-                const sel = document.getElementById('sel-terrain-style');
-                if (sel) sel.value = terrainWireframeMode ? 'wireframe' : 'satellite';
-            } else if (e.key === '+' || e.key === '=') {
-                if (cameraMode === 'corv_chase') {
-                    corvChaseTargetDist = Math.max(6.0, corvChaseTargetDist * 0.82);
-                }
-            } else if (e.key === '-' || e.key === '_') {
-                if (cameraMode === 'corv_chase') {
-                    corvChaseTargetDist = Math.min(1200.0, corvChaseTargetDist * 1.22);
-                }
-            } else if (e.key === 't' || e.key === 'T') {
-                // Toggle 2D Flat Satellite Map vs 3D Topography
-                toggleTerrain3DMode();
-            } else if (e.key === '2' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                togglePure2DMapMode();
-            } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'r' || e.key === 'R')) {
-                refreshAllMapAndWaypoints();
-            }
-        });
 
         // Initialize Corv 3D Map Controls
         initCorvControls();
