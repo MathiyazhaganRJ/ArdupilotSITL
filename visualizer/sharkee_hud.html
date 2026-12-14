@@ -16443,8 +16443,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
                 currentPlaneAltRel = data.z;
                 if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
-                const scenePlaneY = (typeof computeScenePlaneY === 'function') ? computeScenePlaneY(data.z) : data.z;
-                rawTargetPos.set(data.y, scenePlaneY, -data.x);
+                rawTargetPos.set(data.y, data.z, -data.x);
                 if (data.vx !== undefined && data.vy !== undefined) {
                     const spd = Math.hypot(data.vx, data.vy);
                     if (spd > 0.4) {
@@ -16807,9 +16806,17 @@ body:not(.dark-mode) .msg-toast-ticker {
                 vtolGroup.setRotationFromQuaternion(qFinal);
             }
 
-            // Dynamic Floor: Ensure map meshes stay anchored at true datum origin (y = 0.0)
-            mapGroup.position.y = 0.0;
-            if (typeof horizonGroup !== 'undefined') horizonGroup.position.y = 0.0;
+            // Dynamic Floor: 3D terrain anchored at datum origin (y = 0.0); 2D-in-3D flat map tracks ground level under aircraft
+            let floorY = 0.0;
+            if (!terrain3DEnabled && firstPos) {
+                if (typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentPlaneAltRel === 'number' && typeof currentAGL === 'number' && !isNaN(currentAGL)) {
+                    floorY = currentPlaneAltRel - currentAGL;
+                } else if (typeof currentPlaneAltRel === 'number' && currentPlaneAltRel < 0.5) {
+                    floorY = currentPlaneAltRel - 0.5;
+                }
+            }
+            mapGroup.position.y = floorY;
+            if (typeof horizonGroup !== 'undefined') horizonGroup.position.y = floorY;
 
             // Model ground altitude line and ground contact ring disabled per user request
             if (typeof groundLeadLine !== 'undefined') groundLeadLine.visible = false;
@@ -18403,34 +18410,11 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
         }
 
-        function computeScenePlaneY(relAlt) {
-            const r = (typeof relAlt === 'number' && !isNaN(relAlt)) ? relAlt : 0;
-            if (terrain3DEnabled) return r;
-            if (typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentAGL === 'number' && !isNaN(currentAGL)) {
-                return Math.max(0.5, currentAGL);
-            }
-            return Math.max(0.5, r);
-        }
-
         function setTerrain3DMode(enable) {
             terrain3DEnabled = (enable !== undefined) ? !!enable : !terrain3DEnabled;
             window.terrain3DEnabled = terrain3DEnabled;
             corvModeActive = terrain3DEnabled;
             localStorage.setItem('pilot_terrain_3d', terrain3DEnabled ? 'true' : 'false');
-
-            if (typeof firstPos !== 'undefined' && firstPos && typeof vtolGroup !== 'undefined') {
-                const newY = computeScenePlaneY(currentPlaneAltRel);
-                const dy = newY - vtolGroup.position.y;
-                if (Math.abs(dy) > 1e-4) {
-                    rawTargetPos.y = newY;
-                    targetPos.y = newY;
-                    vtolGroup.position.y = newY;
-                    lastPlanePos.y = newY;
-                    if (typeof camera !== 'undefined') camera.position.y += dy;
-                    if (typeof controls !== 'undefined' && controls.target) controls.target.y += dy;
-                    if (typeof corvLookAtPos !== 'undefined') corvLookAtPos.y += dy;
-                }
-            }
 
             updateMapModeUI();
 
