@@ -12979,7 +12979,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 paint: { 'line-color': '#30d158', 'line-width': 2.5, 'line-opacity': 0.9 }
             });
 
-            map.addSource('pure2d-trail-src', { type: 'geojson', data: emptyLine, tolerance: 0.5 });
+            map.addSource('pure2d-trail-src', { type: 'geojson', data: emptyLine, tolerance: 0.35 });
             map.addLayer({
                 id: 'pure2d-trail-layer',
                 type: 'line',
@@ -12988,29 +12988,48 @@ body:not(.dark-mode) .msg-toast-ticker {
                 paint: { 'line-color': '#00e5ff', 'line-width': 2.5, 'line-opacity': 0.92 }
             });
 
-            map.addSource('pure2d-target-src', { type: 'geojson', data: emptyLine });
-            map.addLayer({
-                id: 'pure2d-target-layer',
-                type: 'line',
-                source: 'pure2d-target-src',
-                layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': '#00ff66', 'line-width': 2.5, 'line-opacity': 0.95 }
-            });
-
-            map.addSource('pure2d-heading-src', { type: 'geojson', data: emptyLine });
-            map.addLayer({
-                id: 'pure2d-heading-layer',
-                type: 'line',
-                source: 'pure2d-heading-src',
-                layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': '#ff3b30', 'line-width': 2.2, 'line-opacity': 0.92 }
-            });
-
             syncPure2DWaypoints();
             if (pure2DFlightTrailLatLngs.length > 0) {
                 _setGeoLine(map, 'pure2d-trail-src', pure2DFlightTrailLatLngs.map(p => [p[1], p[0]]));
             }
             stepPure2DAircraft(false);
+        }
+
+        let _pure2DLastTrailUploadMs = 0;
+        function _renderPure2DVectors() {
+            const map = window.pure2DMap;
+            const cvs = document.getElementById('pure2d-vector-canvas');
+            if (!map || !cvs) return;
+            const rect = cvs.parentElement ? cvs.parentElement.getBoundingClientRect() : cvs.getBoundingClientRect();
+            const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+            const h = Math.max(1, Math.round(rect.height || window.innerHeight));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const targetW = Math.round(w * dpr);
+            const targetH = Math.round(h * dpr);
+            if (cvs.width !== targetW || cvs.height !== targetH) {
+                cvs.width = targetW;
+                cvs.height = targetH;
+            }
+            const ctx = cvs.getContext('2d');
+            if (!ctx) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            if (!pure2DShowVectors) return;
+
+            const drawSeg = (pts, color, lineWidth) => {
+                if (!pts || pts.length < 2) return;
+                const p0 = map.project([pts[0][1], pts[0][0]]);
+                const p1 = map.project([pts[1][1], pts[1][0]]);
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = lineWidth;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            };
+            drawSeg(_pure2DLastTargetPts, '#00ff66', 2.5);
+            drawSeg(_pure2DLastHeadingPts, '#ff3b30', 2.2);
         }
 
         function ensurePure2DMap() {
@@ -13085,6 +13104,17 @@ body:not(.dark-mode) .msg-toast-ticker {
                     }
                 };
 
+                const canvasCont = map.getCanvasContainer ? map.getCanvasContainer() : mapDiv;
+                if (canvasCont && !document.getElementById('pure2d-vector-canvas')) {
+                    const vCvs = document.createElement('canvas');
+                    vCvs.id = 'pure2d-vector-canvas';
+                    vCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;';
+                    canvasCont.appendChild(vCvs);
+                }
+                map.on('move', _renderPure2DVectors);
+                map.on('zoom', _renderPure2DVectors);
+                map.on('resize', _renderPure2DVectors);
+
                 pure2DAircraftMarker = new maplibregl.Marker({
                     element: _buildPure2DAircraftEl(typeof planeHeading === 'number' ? planeHeading : 0),
                     anchor: 'center'
@@ -13137,27 +13167,15 @@ body:not(.dark-mode) .msg-toast-ticker {
                 pure2DSmoothLon = targetLon;
                 pure2DSmoothHdg = targetHdg;
             } else {
-                const alphaHdg = 1.0 - Math.exp(-6.5 * dt);
+                const alphaHdg = 1.0 - Math.exp(-16.0 * dt);
                 const dHdg = ((targetHdg - pure2DSmoothHdg + 540.0) % 360.0) - 180.0;
-                pure2DSmoothHdg = ((pure2DSmoothHdg + dHdg * alphaHdg) % 360.0 + 360.0) % 360.0;
+                pure2DSmoothHdg = Math.abs(dHdg) < 0.02 ? targetHdg : (((pure2DSmoothHdg + dHdg * alphaHdg) % 360.0 + 360.0) % 360.0);
 
-                const gSpd = (typeof planeGroundspeed === 'number' && planeGroundspeed > 0.5)
-                    ? planeGroundspeed
-                    : ((typeof planeGroundSpd === 'number' && planeGroundSpd > 0.5) ? planeGroundSpd : 0);
-                if (gSpd > 0.5) {
-                    const trackDeg = (typeof planeGroundTrack === 'number' && planeGroundTrack !== null && !isNaN(planeGroundTrack))
-                        ? planeGroundTrack
-                        : pure2DSmoothHdg;
-                    const trkRad = trackDeg * Math.PI / 180.0;
-                    const stepM = gSpd * dt;
-                    const cosLat = Math.max(0.1, Math.cos(pure2DSmoothLat * Math.PI / 180.0));
-                    pure2DSmoothLat += (stepM * Math.cos(trkRad)) / 111320.0;
-                    pure2DSmoothLon += (stepM * Math.sin(trkRad)) / (111320.0 * cosLat);
-                }
-
-                const alphaPos = 1.0 - Math.exp(-4.5 * dt);
-                pure2DSmoothLat += (targetLat - pure2DSmoothLat) * alphaPos;
-                pure2DSmoothLon += (targetLon - pure2DSmoothLon) * alphaPos;
+                const alphaPos = 1.0 - Math.exp(-16.0 * dt);
+                const dLat = targetLat - pure2DSmoothLat;
+                const dLon = targetLon - pure2DSmoothLon;
+                pure2DSmoothLat = (Math.abs(dLat) < 1e-8) ? targetLat : (pure2DSmoothLat + dLat * alphaPos);
+                pure2DSmoothLon = (Math.abs(dLon) < 1e-8) ? targetLon : (pure2DSmoothLon + dLon * alphaPos);
             }
 
             if (pure2DAircraftMarker) {
@@ -13170,7 +13188,6 @@ body:not(.dark-mode) .msg-toast-ticker {
 
             const hdgTip = _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, pure2DSmoothHdg, 450);
             _pure2DLastHeadingPts = pure2DShowVectors ? [[pure2DSmoothLat, pure2DSmoothLon], hdgTip] : [];
-            _setGeoLine(window.pure2DMap, 'pure2d-heading-src', pure2DShowVectors ? [[pure2DSmoothLon, pure2DSmoothLat], [hdgTip[1], hdgTip[0]]] : []);
 
             let tgtTip = null;
             if (pure2DShowVectors && Array.isArray(missionWaypoints)) {
@@ -13182,30 +13199,24 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
             }
             _pure2DLastTargetPts = tgtTip ? [[pure2DSmoothLat, pure2DSmoothLon], tgtTip] : [];
-            _setGeoLine(window.pure2DMap, 'pure2d-target-src', tgtTip ? [[pure2DSmoothLon, pure2DSmoothLat], [tgtTip[1], tgtTip[0]]] : []);
 
-            if (_pure2DTrailDirty) {
+            if (_pure2DTrailDirty && (nowMs - _pure2DLastTrailUploadMs) >= 250) {
                 _pure2DTrailDirty = false;
+                _pure2DLastTrailUploadMs = nowMs;
                 _setGeoLine(window.pure2DMap, 'pure2d-trail-src', pure2DFlightTrailLatLngs.map(p => [p[1], p[0]]));
             }
 
             if (pure2DFollowAircraft && !(window.pure2DMap._isUserZooming && window.pure2DMap._isUserZooming())) {
-                const curZ = window.pure2DMap.getZoom();
-                if (curZ >= 15) {
-                    window.pure2DMap.setCenter([pure2DSmoothLon, pure2DSmoothLat]);
-                } else {
-                    const cont = window.pure2DMap.getContainer();
-                    const w = cont ? cont.clientWidth : 1280;
-                    const h = cont ? cont.clientHeight : 720;
-                    const pt = window.pure2DMap.project([pure2DSmoothLon, pure2DSmoothLat]);
-                    const edge = Math.max(40, Math.min(w, h) * 0.2);
-                    const distPx = Math.hypot(pt.x - w * 0.5, pt.y - h * 0.5);
-                    if (distPx >= edge && (!window._pure2DLastPanMs || (nowMs - window._pure2DLastPanMs) >= 600)) {
-                        window._pure2DLastPanMs = nowMs;
-                        window.pure2DMap.easeTo({ center: [pure2DSmoothLon, pure2DSmoothLat], duration: 400 });
-                    }
+                const cont = window.pure2DMap.getContainer();
+                const w = cont ? cont.clientWidth : 1280;
+                const h = cont ? cont.clientHeight : 720;
+                const pt = window.pure2DMap.project([pure2DSmoothLon, pure2DSmoothLat]);
+                const distPx = Math.hypot(pt.x - w * 0.5, pt.y - h * 0.5);
+                if (distPx >= 0.75) {
+                    window.pure2DMap.jumpTo({ center: [pure2DSmoothLon, pure2DSmoothLat] });
                 }
             }
+            _renderPure2DVectors();
         }
 
         function updatePure2DAircraft() {
