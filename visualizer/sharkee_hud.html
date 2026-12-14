@@ -6682,12 +6682,15 @@ body:not(.dark-mode) .msg-toast-ticker {
             element.style.top = '';
             element.style.right = '';
             element.style.bottom = '';
-            const panelEl = document.getElementById('ui-panel');
-            const isPanelOpen = panelEl && (panelEl.style.display !== 'none' && window.getComputedStyle(panelEl).display !== 'none') && !panelEl.classList.contains('collapsed');
-            if (element.id === 'compass-widget') {
-                element.style.left = isPanelOpen ? '345px' : '20px';
-            } else if (element.id === 'lxnav-mfd-widget') {
-                element.style.left = isPanelOpen ? '602px' : '277px';
+            if (element.id === 'compass-widget' || element.id === 'lxnav-mfd-widget') {
+                if (typeof updateBottomLeftWidgetsForUiPanel === 'function') {
+                    updateBottomLeftWidgetsForUiPanel();
+                } else {
+                    const panelEl = document.getElementById('ui-panel');
+                    const isPanelOpen = panelEl && (panelEl.style.display !== 'none' && window.getComputedStyle(panelEl).display !== 'none') && !panelEl.classList.contains('collapsed');
+                    if (element.id === 'compass-widget') element.style.left = isPanelOpen ? '345px' : '20px';
+                    if (element.id === 'lxnav-mfd-widget') element.style.left = isPanelOpen ? '602px' : '277px';
+                }
             }
         }
         window.resetPanelToDefaultSpot = resetPanelToDefaultSpot;
@@ -6747,20 +6750,44 @@ body:not(.dark-mode) .msg-toast-ticker {
         const compassWidget = document.getElementById('compass-widget');
         const weatherWidget = document.getElementById('weather-widget');
 
-        function toggleUiPanel() {
+        function updateBottomLeftWidgetsForUiPanel() {
+            const panelEl = document.getElementById('ui-panel');
             const comp = document.getElementById('compass-widget');
             const mfd = document.getElementById('lxnav-mfd-widget');
+            const isPanelOpen = panelEl && (panelEl.style.display !== 'none' && window.getComputedStyle(panelEl).display !== 'none') && !panelEl.classList.contains('collapsed');
+            let canTuckUnder = !isPanelOpen;
+            if (isPanelOpen && window.innerHeight > 0) {
+                const uiRect = panelEl.getBoundingClientRect();
+                const compShown = comp && comp.style.display !== 'none' && window.getComputedStyle(comp).display !== 'none';
+                const mfdShown = mfd && mfd.style.display !== 'none' && window.getComputedStyle(mfd).display !== 'none';
+                const compH = compShown ? (comp.offsetHeight || 321) : 0;
+                const mfdH = mfdShown ? (mfd.offsetHeight || 270) : 0;
+                const bottomStackH = Math.max(compH, mfdH, 321);
+                const bottomTop = window.innerHeight - 10 - bottomStackH;
+                if (uiRect.bottom > 0 && (uiRect.bottom + 12) <= bottomTop) {
+                    canTuckUnder = true;
+                }
+            }
+            if (comp && !comp.dataset.userDragged) {
+                comp.style.left = canTuckUnder ? '20px' : '345px';
+            }
+            if (mfd && !mfd.dataset.userDragged) {
+                mfd.style.left = canTuckUnder ? '277px' : '602px';
+            }
+        }
+        window.updateBottomLeftWidgetsForUiPanel = updateBottomLeftWidgetsForUiPanel;
+        if (uiPanel && typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => updateBottomLeftWidgetsForUiPanel()).observe(uiPanel);
+        }
+        window.addEventListener('resize', updateBottomLeftWidgetsForUiPanel);
+
+        function toggleUiPanel() {
             const isVisible = uiPanel && (uiPanel.style.display !== 'none' && window.getComputedStyle(uiPanel).display !== 'none');
             const shouldOpen = !isVisible;
             resetPanelToDefaultSpot(uiPanel);
             uiPanel.style.display = shouldOpen ? 'block' : 'none';
             if (btnToggleUi) btnToggleUi.classList.toggle('active', shouldOpen);
-            if (comp && !comp.dataset.userDragged) {
-                comp.style.left = shouldOpen ? '345px' : '20px';
-            }
-            if (mfd && !mfd.dataset.userDragged) {
-                mfd.style.left = shouldOpen ? '602px' : '277px';
-            }
+            updateBottomLeftWidgetsForUiPanel();
         }
         window.toggleUiPanel = toggleUiPanel;
         if (btnToggleUi) btnToggleUi.onclick = toggleUiPanel;
@@ -6928,6 +6955,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                     camera.position.set(vtolGroup.position.x, vtolGroup.position.y + 3.0, vtolGroup.position.z + 6.0);
                     controls.update();
                 }
+            }
+            if (typeof updateBottomLeftWidgetsForUiPanel === 'function') {
+                requestAnimationFrame(updateBottomLeftWidgetsForUiPanel);
             }
         }
 
@@ -8167,20 +8197,14 @@ body:not(.dark-mode) .msg-toast-ticker {
             btnCollapsePanel.onclick = () => {
                 uiPanel.classList.add('collapsed');
                 if (btnExpandPanel) btnExpandPanel.style.display = 'flex';
-                const comp = document.getElementById('compass-widget');
-                const mfd = document.getElementById('lxnav-mfd-widget');
-                if (comp && !comp.dataset.userDragged) comp.style.left = '20px';
-                if (mfd && !mfd.dataset.userDragged) mfd.style.left = '277px';
+                updateBottomLeftWidgetsForUiPanel();
             };
         }
         if (btnExpandPanel && uiPanel) {
             btnExpandPanel.onclick = () => {
                 uiPanel.classList.remove('collapsed');
                 btnExpandPanel.style.display = 'none';
-                const comp = document.getElementById('compass-widget');
-                const mfd = document.getElementById('lxnav-mfd-widget');
-                if (comp && !comp.dataset.userDragged) comp.style.left = '345px';
-                if (mfd && !mfd.dataset.userDragged) mfd.style.left = '602px';
+                updateBottomLeftWidgetsForUiPanel();
             };
         }
 
