@@ -12996,6 +12996,11 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
 
         let _pure2DLastTrailUploadMs = 0;
+        let _pure2DLastFollowLat = null;
+        let _pure2DLastFollowLon = null;
+        let _pure2DLastGpsTargetLat = null;
+        let _pure2DLastGpsTargetLon = null;
+        let _pure2DLastGpsPacketMs = 0;
         function _renderPure2DVectors() {
             const map = window.pure2DMap;
             const cvs = document.getElementById('pure2d-vector-canvas');
@@ -13111,8 +13116,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                     vCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;';
                     canvasCont.appendChild(vCvs);
                 }
-                map.on('move', _renderPure2DVectors);
-                map.on('zoom', _renderPure2DVectors);
+                map.on('render', _renderPure2DVectors);
                 map.on('resize', _renderPure2DVectors);
 
                 pure2DAircraftMarker = new maplibregl.Marker({
@@ -13161,21 +13165,42 @@ body:not(.dark-mode) .msg-toast-ticker {
             pure2DLastStepMs = nowMs;
 
             const targetHdg = (typeof planeHeading === 'number' && !isNaN(planeHeading)) ? planeHeading : 0;
+            if (_pure2DLastGpsTargetLat !== targetLat || _pure2DLastGpsTargetLon !== targetLon) {
+                _pure2DLastGpsTargetLat = targetLat;
+                _pure2DLastGpsTargetLon = targetLon;
+                _pure2DLastGpsPacketMs = nowMs;
+            }
             if (!smooth || pure2DSmoothLat === null || pure2DSmoothLon === null || pure2DSmoothHdg === null ||
                 Math.abs(targetLat - pure2DSmoothLat) > 0.1 || Math.abs(targetLon - pure2DSmoothLon) > 0.1) {
                 pure2DSmoothLat = targetLat;
                 pure2DSmoothLon = targetLon;
                 pure2DSmoothHdg = targetHdg;
             } else {
-                const alphaHdg = 1.0 - Math.exp(-16.0 * dt);
+                const alphaHdg = 1.0 - Math.exp(-10.0 * dt);
                 const dHdg = ((targetHdg - pure2DSmoothHdg + 540.0) % 360.0) - 180.0;
                 pure2DSmoothHdg = Math.abs(dHdg) < 0.02 ? targetHdg : (((pure2DSmoothHdg + dHdg * alphaHdg) % 360.0 + 360.0) % 360.0);
 
-                const alphaPos = 1.0 - Math.exp(-16.0 * dt);
+                // Smoothly glide between 5-10Hz telemetry packets without unbounded dead-reckoning drift
+                const pktAgeMs = nowMs - _pure2DLastGpsPacketMs;
+                const gSpd = (typeof planeGroundspeed === 'number' && planeGroundspeed > 0.5)
+                    ? planeGroundspeed
+                    : ((typeof planeGroundSpd === 'number' && planeGroundSpd > 0.5) ? planeGroundSpd : 0);
+                if (gSpd > 0.5 && pktAgeMs < 250) {
+                    const trackDeg = (typeof planeGroundTrack === 'number' && planeGroundTrack !== null && !isNaN(planeGroundTrack))
+                        ? planeGroundTrack
+                        : pure2DSmoothHdg;
+                    const trkRad = trackDeg * Math.PI / 180.0;
+                    const stepM = gSpd * dt;
+                    const cosLat = Math.max(0.1, Math.cos(pure2DSmoothLat * Math.PI / 180.0));
+                    pure2DSmoothLat += (stepM * Math.cos(trkRad)) / 111320.0;
+                    pure2DSmoothLon += (stepM * Math.sin(trkRad)) / (111320.0 * cosLat);
+                }
+
+                const alphaPos = 1.0 - Math.exp(-8.0 * dt);
                 const dLat = targetLat - pure2DSmoothLat;
                 const dLon = targetLon - pure2DSmoothLon;
-                pure2DSmoothLat = (Math.abs(dLat) < 1e-8) ? targetLat : (pure2DSmoothLat + dLat * alphaPos);
-                pure2DSmoothLon = (Math.abs(dLon) < 1e-8) ? targetLon : (pure2DSmoothLon + dLon * alphaPos);
+                pure2DSmoothLat = (Math.abs(dLat) < 1e-8 && gSpd <= 0.5) ? targetLat : (pure2DSmoothLat + dLat * alphaPos);
+                pure2DSmoothLon = (Math.abs(dLon) < 1e-8 && gSpd <= 0.5) ? targetLon : (pure2DSmoothLon + dLon * alphaPos);
             }
 
             if (pure2DAircraftMarker) {
@@ -13206,17 +13231,16 @@ body:not(.dark-mode) .msg-toast-ticker {
                 _setGeoLine(window.pure2DMap, 'pure2d-trail-src', pure2DFlightTrailLatLngs.map(p => [p[1], p[0]]));
             }
 
-            if (pure2DFollowAircraft && !(window.pure2DMap._isUserZooming && window.pure2DMap._isUserZooming())) {
-                const cont = window.pure2DMap.getContainer();
-                const w = cont ? cont.clientWidth : 1280;
-                const h = cont ? cont.clientHeight : 720;
-                const pt = window.pure2DMap.project([pure2DSmoothLon, pure2DSmoothLat]);
-                const distPx = Math.hypot(pt.x - w * 0.5, pt.y - h * 0.5);
-                if (distPx >= 0.75) {
+            const followingNow = pure2DFollowAircraft && !(window.pure2DMap._isUserZooming && window.pure2DMap._isUserZooming());
+            if (followingNow) {
+                if (_pure2DLastFollowLat !== pure2DSmoothLat || _pure2DLastFollowLon !== pure2DSmoothLon) {
+                    _pure2DLastFollowLat = pure2DSmoothLat;
+                    _pure2DLastFollowLon = pure2DSmoothLon;
                     window.pure2DMap.jumpTo({ center: [pure2DSmoothLon, pure2DSmoothLat] });
                 }
+            } else if (typeof window.pure2DMap.triggerRepaint === 'function') {
+                window.pure2DMap.triggerRepaint();
             }
-            _renderPure2DVectors();
         }
 
         function updatePure2DAircraft() {
