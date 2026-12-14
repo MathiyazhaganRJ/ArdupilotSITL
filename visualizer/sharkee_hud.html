@@ -14738,15 +14738,15 @@ body:not(.dark-mode) .msg-toast-ticker {
         let homeElevationMSL = null;
 
         function decodeTerrariumElev(raw, idx) {
-            if (!raw || idx + 3 >= raw.length || raw[idx + 3] < 64) return 0.0;
+            if (!raw || idx + 3 >= raw.length || raw[idx + 3] < 64) return null;
             const h = (raw[idx] * 256.0 + raw[idx + 1] + (raw[idx + 2] / 256.0)) - 32768.0;
-            if (h < -500.0 || h > 9000.0) return 0.0;
+            if (h < -500.0 || h > 9000.0) return null;
             return h;
         }
 
-        // Precise continuous sub-pixel Terrarium bilinear sampler
-        function sampleTerrariumBilinear(raw, u, v) {
-            if (!raw) return 0.0;
+        // Precise continuous sub-pixel Terrarium bilinear sampler (ignores nodata pixels)
+        function sampleTerrariumBilinear(raw, u, v, fallbackElev = 0.0) {
+            if (!raw) return fallbackElev;
             const fx = Math.max(0, Math.min(255, u * 255.0));
             const fy = Math.max(0, Math.min(255, v * 255.0));
             const x0 = Math.floor(fx);
@@ -14761,15 +14761,20 @@ body:not(.dark-mode) .msg-toast-ticker {
             const idx01 = (y1 * 256 + x0) * 4;
             const idx11 = (y1 * 256 + x1) * 4;
 
-            const e00 = decodeTerrariumElev(raw, idx00);
-            const e10 = decodeTerrariumElev(raw, idx10);
-            const e01 = decodeTerrariumElev(raw, idx01);
-            const e11 = decodeTerrariumElev(raw, idx11);
-
-            return (1.0 - wx) * (1.0 - wy) * e00 +
-                   wx * (1.0 - wy) * e10 +
-                   (1.0 - wx) * wy * e01 +
-                   wx * wy * e11;
+            const corners = [
+                [decodeTerrariumElev(raw, idx00), (1.0 - wx) * (1.0 - wy)],
+                [decodeTerrariumElev(raw, idx10), wx * (1.0 - wy)],
+                [decodeTerrariumElev(raw, idx01), (1.0 - wx) * wy],
+                [decodeTerrariumElev(raw, idx11), wx * wy]
+            ];
+            let sum = 0.0, wSum = 0.0;
+            for (let i = 0; i < 4; i++) {
+                if (corners[i][0] !== null) {
+                    sum += corners[i][0] * corners[i][1];
+                    wSum += corners[i][1];
+                }
+            }
+            return wSum > 1e-6 ? (sum / wSum) : fallbackElev;
         }
 
         function initHomeElevation(lat, lon) {
@@ -15272,9 +15277,10 @@ body:not(.dark-mode) .msg-toast-ticker {
                     const vIdx = iy * nx + ix;
                     const u = (subX + (ix / segsX)) / subSpan;
                     const v = (subY + (iy / segsY)) / subSpan;
-                    const elevMSL = sampleTerrariumBilinear(raw, u, v);
+                    const sampled = sampleTerrariumBilinear(raw, u, v, null);
+                    const elevMSL = (sampled !== null) ? sampled : refHomeMSL;
                     rawElev[vIdx] = elevMSL;
-                    if (Math.abs(elevMSL) > 1.0) hasRealElevation = true;
+                    if (sampled !== null && Math.abs(elevMSL) > 1.0) hasRealElevation = true;
                 }
             }
 
@@ -15291,8 +15297,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
             }
 
-            // 2. Slope-Adaptive Anti-Terracing Filter
-            // Smooths gentle plains (eliminates SRTM 1m steps) while preserving steep mountain ridges without edge ridges
+            // 2. Slope-Adaptive Anti-Terracing & Outlier Spike Filter
+            // Smooths gentle plains and removes isolated nodata downward/upward spikes
+            const spikeThresh = 25.0 * Math.max(1.0, terrainExaggeration);
             for (let iy = 0; iy < ny; iy++) {
                 for (let ix = 0; ix < nx; ix++) {
                     const vIdx = iy * nx + ix;
@@ -15302,11 +15309,18 @@ body:not(.dark-mode) .msg-toast-ticker {
                         const zR = rawElev[iy * nx + (ix + 1)];
                         const zT = rawElev[(iy - 1) * nx + ix];
                         const zB = rawElev[(iy + 1) * nx + ix];
-                        const maxDiff = Math.max(Math.abs(zC - zL), Math.abs(zC - zR), Math.abs(zC - zT), Math.abs(zC - zB));
-                        if (maxDiff < 3.5 * terrainExaggeration) {
-                            pos.setZ(vIdx, 0.5 * zC + 0.125 * (zL + zR + zT + zB));
+                        const minN = Math.min(zL, zR, zT, zB);
+                        const maxN = Math.max(zL, zR, zT, zB);
+                        if ((zC < minN - spikeThresh) || (zC > maxN + spikeThresh)) {
+                            const sorted = [zL, zR, zT, zB].sort((a, b) => a - b);
+                            pos.setZ(vIdx, 0.5 * (sorted[1] + sorted[2]));
                         } else {
-                            pos.setZ(vIdx, zC);
+                            const maxDiff = Math.max(Math.abs(zC - zL), Math.abs(zC - zR), Math.abs(zC - zT), Math.abs(zC - zB));
+                            if (maxDiff < 3.5 * terrainExaggeration) {
+                                pos.setZ(vIdx, 0.5 * zC + 0.125 * (zL + zR + zT + zB));
+                            } else {
+                                pos.setZ(vIdx, zC);
+                            }
                         }
                     } else {
                         pos.setZ(vIdx, rawElev[vIdx]);
@@ -15381,7 +15395,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                         const span13 = 1 << diff13;
                         const u = ((tx & (span13 - 1)) + fracX) / span13;
                         const v = ((ty & (span13 - 1)) + fracY) / span13;
-                        const elevMSL = sampleTerrariumBilinear(raw, u, v);
+                        const elevMSL = sampleTerrariumBilinear(raw, u, v, homeElevationMSL);
                         return (elevMSL - homeElevationMSL) * terrainExaggeration;
                     }
                 }
@@ -15394,7 +15408,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const subY = ty & subMask;
             const u = (subX + fracX) / subSpan;
             const v = (subY + fracY) / subSpan;
-            const elevMSL = sampleTerrariumBilinear(raw, u, v);
+            const elevMSL = sampleTerrariumBilinear(raw, u, v, homeElevationMSL);
             return (elevMSL - homeElevationMSL) * terrainExaggeration;
         }
 
@@ -16429,7 +16443,12 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
                 currentPlaneAltRel = data.z;
                 if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
-                rawTargetPos.set(data.y, data.z, -data.x);
+                const scenePlaneY = terrain3DEnabled
+                    ? data.z
+                    : ((typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentAGL === 'number' && !isNaN(currentAGL))
+                        ? Math.max(0.5, currentAGL)
+                        : Math.max(0.5, data.z));
+                rawTargetPos.set(data.y, scenePlaneY, -data.x);
                 if (data.vx !== undefined && data.vy !== undefined) {
                     const spd = Math.hypot(data.vx, data.vy);
                     if (spd > 0.4) {
