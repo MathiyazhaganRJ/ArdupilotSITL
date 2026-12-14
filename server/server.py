@@ -2216,19 +2216,22 @@ last_connectivity_check = 0
 def check_internet_reachability():
     global is_online, last_connectivity_check
     now = time.time()
-    if now - last_connectivity_check < 4.0:
+    if now - last_connectivity_check < 2.0:
         return is_online
     last_connectivity_check = now
-    try:
-        import socket
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(0.7)
-        s.connect(('8.8.8.8', 53))
-        s.close()
-        is_online = True
-    except Exception:
-        is_online = False
-    return is_online
+    import socket
+    for host, port in (('1.1.1.1', 443), ('8.8.8.8', 53)):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(1.0)
+            s.connect((host, port))
+            s.close()
+            is_online = True
+            return True
+        except Exception:
+            pass
+    is_online = False
+    return False
 
 _TILE_PROVIDER_META = {
     'esri': {'suffix': '_esri.jpg', 'candidates': ['_esri.jpg', '.jpg'], 'mime': 'image/jpeg'},

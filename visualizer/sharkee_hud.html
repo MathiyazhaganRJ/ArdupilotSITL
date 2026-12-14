@@ -5476,8 +5476,8 @@ body:not(.dark-mode) .msg-toast-ticker {
                         <select id="map-cache-zoom" style="width: 100%; box-sizing: border-box; padding: 5px 6px; font-size: 11px;">
                             <option value="20">Zoom 20 - Ultra Sub-Meter (0.15m/px - Google Max)</option>
                             <option value="19">Zoom 19 - Sub-Meter Recon (0.3m/px - Google)</option>
-                            <option value="18" selected>Zoom 18 - Extreme Aerial (0.59m/px - 2x Sharper)</option>
-                            <option value="17">Zoom 17 - Ultra-Crisp Imagery (1.1m/px)</option>
+                            <option value="18">Zoom 18 - Extreme Aerial (0.59m/px - 2x Sharper)</option>
+                            <option value="17" selected>Zoom 17 - Ultra-Crisp Imagery (1.1m/px)</option>
                             <option value="auto">Auto Optimal (Corv-GCS 60 FPS)</option>
                             <option value="16">Zoom 16 - Tactical High-Res (2.3m/px)</option>
                             <option value="15">Zoom 15 - High-Def 3D (4.7m/px)</option>
@@ -8586,7 +8586,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             lat: 8.3105,
             lon: 77.3137,
             radius: 3.0,
-            zoom: '18',
+            zoom: '17',
             provider: 'esri'
         };
 
@@ -8979,7 +8979,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 const lat = parseFloat(document.getElementById('map-cache-lat').value || 8.3105);
                 const lon = parseFloat(document.getElementById('map-cache-lon').value || 77.3137);
                 const rad = parseFloat(document.getElementById('map-cache-radius').value || 3.0);
-                const zoom = document.getElementById('map-cache-zoom').value || '18';
+                const zoom = document.getElementById('map-cache-zoom').value || '17';
                 const prov = document.getElementById('sel-map-provider')?.value || 'esri';
                 const folder = sanitizePresetFolderName(name);
 
@@ -13679,32 +13679,32 @@ body:not(.dark-mode) .msg-toast-ticker {
                 (texture) => applyFlatTexture(texture),
                 undefined,
                 () => {
+                    const cleanupFailed = () => {
+                        activeStreamingTiles = Math.max(0, activeStreamingTiles - 1);
+                        if (typeof updateTileStreamingBadge === 'function') updateTileStreamingBadge();
+                        if (mesh.parent === mapGroup && !mat.map) {
+                            mapGroup.remove(mesh);
+                            if (mesh.geometry) mesh.geometry.dispose();
+                            if (mesh.material) mesh.material.dispose();
+                            mapTiles.delete(key);
+                        }
+                    };
                     if (mode !== 'offline') {
                         setTimeout(() => {
                             if (mesh.parent === mapGroup && mesh.userData.thisGen === mapGeneration) {
                                 sharedTextureLoader.load(
-                                    localUrl,
+                                    `${localUrl}&_r=${Date.now()}`,
                                     (texture) => applyFlatTexture(texture),
                                     undefined,
-                                    () => {
-                                        activeStreamingTiles = Math.max(0, activeStreamingTiles - 1);
-                                        if (typeof updateTileStreamingBadge === 'function') updateTileStreamingBadge();
-                                        if (mesh.parent === mapGroup && !mat.map) {
-                                            mapTiles.delete(key);
-                                        }
-                                    }
+                                    cleanupFailed
                                 );
                             } else {
                                 activeStreamingTiles = Math.max(0, activeStreamingTiles - 1);
                                 if (typeof updateTileStreamingBadge === 'function') updateTileStreamingBadge();
                             }
-                        }, 600);
+                        }, 800);
                     } else {
-                        activeStreamingTiles = Math.max(0, activeStreamingTiles - 1);
-                        if (typeof updateTileStreamingBadge === 'function') updateTileStreamingBadge();
-                        if (mesh.parent === mapGroup && !mat.map) {
-                            mapTiles.delete(key);
-                        }
+                        cleanupFailed();
                     }
                 }
             );
@@ -16600,8 +16600,8 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
             lastRenderTime = now;
 
-            // Continuous dynamic map streaming during flight (streams tiles around vehicle wherever it flies)
-            if (now - lastPeriodicMapUpdate > 1500 && currentPlaneLat && currentPlaneLon) {
+            // Continuous dynamic map streaming during flight (skip 3D streaming while in Pure 2D)
+            if (cameraMode !== 'pure_2d' && now - lastPeriodicMapUpdate > 1500 && currentPlaneLat && currentPlaneLon) {
                 lastPeriodicMapUpdate = now;
                 updateMap(currentPlaneLat, currentPlaneLon, false);
             }
@@ -17003,7 +17003,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 drGroup.visible = false;
             }
 
-            renderer.render(scene, camera);
+            if (cameraMode !== 'pure_2d') {
+                renderer.render(scene, camera);
+            }
 
             // Corv-GCS 3D Map & Tactical HUD per-frame rendering
             if (typeof corvModeActive !== 'undefined' && corvModeActive) {
@@ -18286,6 +18288,34 @@ body:not(.dark-mode) .msg-toast-ticker {
             window._missionTilesLoaded = false;
             lastMapUpdateLat = 0;
             lastMapUpdateLon = 0;
+
+            // Refresh waypoints from backend cache if available
+            if (typeof fetch === 'function') {
+                fetch('/api/waypoints').then(r => r.json()).then(wpData => {
+                    if (wpData && Array.isArray(wpData.waypoints) && wpData.waypoints.length > 0) {
+                        missionWaypoints = wpData.waypoints;
+                        if (typeof renderWaypoints3D === 'function') renderWaypoints3D();
+                        if (typeof refreshLxnavWaypoints === 'function') refreshLxnavWaypoints();
+                        if (typeof syncPure2DWaypoints === 'function') syncPure2DWaypoints();
+                    }
+                }).catch(() => {});
+            }
+
+            if (cameraMode === 'pure_2d') {
+                if (window.pure2DMap) {
+                    window.pure2DMap.invalidateSize();
+                    if (window.pure2DTileLayer) {
+                        window.pure2DTileLayer.setUrl(`${_getPure2DTileUrl()}&_ts=${Date.now()}`);
+                        window.pure2DTileLayer.redraw();
+                    }
+                    if (typeof syncPure2DWaypoints === 'function') syncPure2DWaypoints();
+                    if (typeof stepPure2DAircraft === 'function') stepPure2DAircraft(false);
+                }
+                if (typeof showTacticalAlert === 'function') {
+                    showTacticalAlert('2D MAP & WAYPOINTS REFRESHED', 1400);
+                }
+                return;
+            }
 
             const targetLat = (homeLat !== null) ? homeLat : ((typeof currentPlaneLat === 'number' && Math.abs(currentPlaneLat) > 0.001) ? currentPlaneLat : DEFAULT_PRESET.lat);
             const targetLon = (homeLon !== null) ? homeLon : ((typeof currentPlaneLon === 'number' && Math.abs(currentPlaneLon) > 0.001) ? currentPlaneLon : DEFAULT_PRESET.lon);
