@@ -16806,17 +16806,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 vtolGroup.setRotationFromQuaternion(qFinal);
             }
 
-            // Dynamic Floor: 3D terrain anchored at datum origin (y = 0.0); 2D-in-3D flat map tracks ground level under aircraft
-            let floorY = 0.0;
-            if (!terrain3DEnabled && firstPos) {
-                if (typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentPlaneAltRel === 'number' && typeof currentAGL === 'number' && !isNaN(currentAGL)) {
-                    floorY = currentPlaneAltRel - currentAGL;
-                } else if (typeof currentPlaneAltRel === 'number' && currentPlaneAltRel < 0.5) {
-                    floorY = currentPlaneAltRel - 0.5;
-                }
-            }
-            mapGroup.position.y = floorY;
-            if (typeof horizonGroup !== 'undefined') horizonGroup.position.y = floorY;
+            // Dynamic Floor: Ensure map meshes stay anchored at true datum origin (y = 0.0)
+            mapGroup.position.y = 0.0;
+            if (typeof horizonGroup !== 'undefined') horizonGroup.position.y = 0.0;
 
             // Model ground altitude line and ground contact ring disabled per user request
             if (typeof groundLeadLine !== 'undefined') groundLeadLine.visible = false;
