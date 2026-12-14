@@ -793,7 +793,7 @@ PRIMARY_WS_MSG_TYPES = {
     'ESC_TELEMETRY_5_TO_8', 'ESC_TELEMETRY_9_TO_12', 'ESC_STATUS',
     'BATTERY_STATUS', 'SYS_STATUS', 'GLOBAL_POSITION_INT',
     'TERRAIN_REPORT', 'WIND', 'GPS_RAW_INT', 'SIMSTATE',
-    'ESTIMATOR_STATUS', 'HOME_POSITION', 'STATUSTEXT', 'PARAM_VALUE'
+    'ESTIMATOR_STATUS', 'HOME_POSITION', 'STATUSTEXT', 'PARAM_VALUE', 'NAV_CONTROLLER_OUTPUT'
 }
 
 def _set_status_kv(status_cache, dirty_cache, key, val):
@@ -1851,7 +1851,7 @@ async def mavlink_listener():
                     "text": clean_text,
                     "timestamp": data['timestamp']
                 })
-                if len(cached_statustext_messages) > 100:
+                if len(cached_statustext_messages) > 500:
                     cached_statustext_messages.pop(0)
                 # Auto-detect mission update events reported via STATUSTEXT
                 lower_txt = clean_text.lower()
@@ -1938,6 +1938,15 @@ async def mavlink_listener():
                 data['gps_glitch'] = bool(flags & 1024)
                 data['pos_horiz_ratio'] = getattr(msg, 'pos_horiz_ratio', 0.0)
                 data['vel_ratio'] = getattr(msg, 'vel_ratio', 0.0)
+            elif msg.get_type() == 'NAV_CONTROLLER_OUTPUT':
+                data['nav_bearing'] = int(getattr(msg, 'nav_bearing', 0) or 0)
+                data['target_bearing'] = int(getattr(msg, 'target_bearing', 0) or 0)
+                data['wp_dist'] = int(getattr(msg, 'wp_dist', 0) or 0)
+                data['nav_roll'] = round(float(getattr(msg, 'nav_roll', 0.0)), 3)
+                data['nav_pitch'] = round(float(getattr(msg, 'nav_pitch', 0.0)), 3)
+                data['alt_error'] = round(float(getattr(msg, 'alt_error', 0.0)), 3)
+                data['aspd_error'] = round(float(getattr(msg, 'aspd_error', 0.0)) * 0.01, 4)
+                data['xtrack_error'] = round(float(getattr(msg, 'xtrack_error', 0.0)), 3)
                 data['innov_ratio'] = max(data.get('pos_horiz_ratio', 0.0), data.get('vel_ratio', 0.0))
                 data['pos_horiz_accuracy'] = getattr(msg, 'pos_horiz_accuracy', 0.0)
                 data['pos_vert_accuracy'] = getattr(msg, 'pos_vert_accuracy', 0.0)
