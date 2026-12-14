@@ -13072,6 +13072,12 @@ body:not(.dark-mode) .msg-toast-ticker {
                 map.on('load', () => _initPure2DLayers(map));
                 if (map.isStyleLoaded && map.isStyleLoaded()) _initPure2DLayers(map);
 
+                let _pure2DUserZoomUntil = 0;
+                map.on('wheel', () => { _pure2DUserZoomUntil = performance.now() + 450; });
+                map.on('zoomstart', (ev) => { if (ev && ev.originalEvent) _pure2DUserZoomUntil = performance.now() + 450; });
+                map.on('zoomend', () => { _pure2DUserZoomUntil = Math.max(_pure2DUserZoomUntil, performance.now() + 120); });
+                map._isUserZooming = () => performance.now() < _pure2DUserZoomUntil;
+
                 map.on('dragstart', () => {
                     if (pure2DFollowAircraft) {
                         pure2DFollowAircraft = false;
@@ -13162,8 +13168,22 @@ body:not(.dark-mode) .msg-toast-ticker {
                 _setGeoLine(window.pure2DMap, 'pure2d-trail-src', pure2DFlightTrailLatLngs.map(p => [p[1], p[0]]));
             }
 
-            if (pure2DFollowAircraft) {
-                window.pure2DMap.jumpTo({ center: [pure2DSmoothLon, pure2DSmoothLat] });
+            if (pure2DFollowAircraft && !(window.pure2DMap._isUserZooming && window.pure2DMap._isUserZooming())) {
+                const curZ = window.pure2DMap.getZoom();
+                if (curZ >= 15) {
+                    window.pure2DMap.setCenter([pure2DSmoothLon, pure2DSmoothLat]);
+                } else {
+                    const cont = window.pure2DMap.getContainer();
+                    const w = cont ? cont.clientWidth : 1280;
+                    const h = cont ? cont.clientHeight : 720;
+                    const pt = window.pure2DMap.project([pure2DSmoothLon, pure2DSmoothLat]);
+                    const edge = Math.max(40, Math.min(w, h) * 0.2);
+                    const distPx = Math.hypot(pt.x - w * 0.5, pt.y - h * 0.5);
+                    if (distPx >= edge && (!window._pure2DLastPanMs || (nowMs - window._pure2DLastPanMs) >= 600)) {
+                        window._pure2DLastPanMs = nowMs;
+                        window.pure2DMap.easeTo({ center: [pure2DSmoothLon, pure2DSmoothLat], duration: 400 });
+                    }
+                }
             }
         }
 
