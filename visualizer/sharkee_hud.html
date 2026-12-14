@@ -7794,7 +7794,10 @@ body:not(.dark-mode) .msg-toast-ticker {
                     break;
                 case 'NAV_CONTROLLER_OUTPUT':
                     if (data.wp_dist !== undefined) p.wp_dist = data.wp_dist;
-                    if (data.nav_bearing !== undefined) p.nav_bearing = data.nav_bearing;
+                    if (data.nav_bearing !== undefined) {
+                        p.nav_bearing = data.nav_bearing;
+                        window.latestNavBearing = data.nav_bearing;
+                    }
                     if (data.nav_roll !== undefined) p.nav_roll = data.nav_roll;
                     if (data.nav_pitch !== undefined) p.nav_pitch = data.nav_pitch;
                     if (data.alt_error !== undefined) p.alt_error = data.alt_error;
@@ -12999,6 +13002,8 @@ body:not(.dark-mode) .msg-toast-ticker {
         let _pure2DLastFollowLat = null;
         let _pure2DLastFollowLon = null;
         let _pure2DLastFollowEaseMs = 0;
+        let _pure2DLastHdgLineMs = 0;
+        let _pure2DLastHdgLineDeg = null;
         let _pure2DPointerDown = false;
         let _pure2DPointerDownX = 0;
         let _pure2DPointerDownY = 0;
@@ -13197,7 +13202,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 pure2DSmoothLon = targetLon;
                 pure2DSmoothHdg = targetHdg;
             } else {
-                const alphaHdg = 1.0 - Math.exp(-9.0 * dt);
+                const alphaHdg = 1.0 - Math.exp(-4.5 * dt);
                 const dHdg = ((targetHdg - pure2DSmoothHdg + 540.0) % 360.0) - 180.0;
                 pure2DSmoothHdg = Math.abs(dHdg) < 0.02 ? targetHdg : (((pure2DSmoothHdg + dHdg * alphaHdg) % 360.0 + 360.0) % 360.0);
 
@@ -13216,7 +13221,11 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
             }
 
-            const hdgTip = _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, pure2DSmoothHdg, 450);
+            if (!smooth || _pure2DLastHdgLineDeg === null || (nowMs - _pure2DLastHdgLineMs) >= 120) {
+                _pure2DLastHdgLineDeg = pure2DSmoothHdg;
+                _pure2DLastHdgLineMs = nowMs;
+            }
+            const hdgTip = _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, _pure2DLastHdgLineDeg, 450);
             _pure2DLastHeadingPts = pure2DShowVectors ? [[pure2DSmoothLat, pure2DSmoothLon], hdgTip] : [];
 
             let tgtTip = null;
