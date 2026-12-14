@@ -16443,11 +16443,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
                 currentPlaneAltRel = data.z;
                 if (typeof updateMainTelemetryAltitudes === 'function') updateMainTelemetryAltitudes();
-                const scenePlaneY = terrain3DEnabled
-                    ? data.z
-                    : ((typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentAGL === 'number' && !isNaN(currentAGL))
-                        ? Math.max(0.5, currentAGL)
-                        : Math.max(0.5, data.z));
+                const scenePlaneY = (typeof computeScenePlaneY === 'function') ? computeScenePlaneY(data.z) : data.z;
                 rawTargetPos.set(data.y, scenePlaneY, -data.x);
                 if (data.vx !== undefined && data.vy !== undefined) {
                     const spd = Math.hypot(data.vx, data.vy);
@@ -18407,11 +18403,34 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
         }
 
+        function computeScenePlaneY(relAlt) {
+            const r = (typeof relAlt === 'number' && !isNaN(relAlt)) ? relAlt : 0;
+            if (terrain3DEnabled) return r;
+            if (typeof hasTerrainData !== 'undefined' && hasTerrainData && typeof currentAGL === 'number' && !isNaN(currentAGL)) {
+                return Math.max(0.5, currentAGL);
+            }
+            return Math.max(0.5, r);
+        }
+
         function setTerrain3DMode(enable) {
             terrain3DEnabled = (enable !== undefined) ? !!enable : !terrain3DEnabled;
             window.terrain3DEnabled = terrain3DEnabled;
             corvModeActive = terrain3DEnabled;
             localStorage.setItem('pilot_terrain_3d', terrain3DEnabled ? 'true' : 'false');
+
+            if (typeof firstPos !== 'undefined' && firstPos && typeof vtolGroup !== 'undefined') {
+                const newY = computeScenePlaneY(currentPlaneAltRel);
+                const dy = newY - vtolGroup.position.y;
+                if (Math.abs(dy) > 1e-4) {
+                    rawTargetPos.y = newY;
+                    targetPos.y = newY;
+                    vtolGroup.position.y = newY;
+                    lastPlanePos.y = newY;
+                    if (typeof camera !== 'undefined') camera.position.y += dy;
+                    if (typeof controls !== 'undefined' && controls.target) controls.target.y += dy;
+                    if (typeof corvLookAtPos !== 'undefined') corvLookAtPos.y += dy;
+                }
+            }
 
             updateMapModeUI();
 
