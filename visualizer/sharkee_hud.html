@@ -13147,9 +13147,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 if (map.isStyleLoaded && map.isStyleLoaded()) _initPure2DLayers(map);
 
                 let _pure2DUserZoomUntil = 0;
-                map.on('wheel', () => { _pure2DUserZoomUntil = performance.now() + 450; });
-                map.on('zoomstart', (ev) => { if (ev && ev.originalEvent) _pure2DUserZoomUntil = performance.now() + 450; });
-                map.on('zoomend', () => { _pure2DUserZoomUntil = Math.max(_pure2DUserZoomUntil, performance.now() + 120); });
+                map.on('wheel', () => { _pure2DUserZoomUntil = performance.now() + 180; });
+                map.on('zoomstart', (ev) => { if (ev && ev.originalEvent) _pure2DUserZoomUntil = performance.now() + 180; });
+                map.on('zoomend', () => { _pure2DUserZoomUntil = Math.max(_pure2DUserZoomUntil, performance.now() + 60); });
                 map._isUserZooming = () => performance.now() < _pure2DUserZoomUntil;
 
                 const _disablePure2DFollowOnDrag = () => {
@@ -13238,8 +13238,12 @@ body:not(.dark-mode) .msg-toast-ticker {
                 }
                 const c = window.pure2DMap.getCenter();
                 if (c) {
-                    pure2DSmoothLat = c.lat;
-                    pure2DSmoothLon = c.lng;
+                    const pCenter = window.pure2DMap.project([c.lng, c.lat]);
+                    const pPlane = window.pure2DMap.project([pure2DSmoothLon, pure2DSmoothLat]);
+                    if (Math.hypot(pPlane.x - pCenter.x, pPlane.y - pCenter.y) <= 6.0) {
+                        pure2DSmoothLat = c.lat;
+                        pure2DSmoothLon = c.lng;
+                    }
                 }
             }
 
