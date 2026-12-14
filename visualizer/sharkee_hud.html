@@ -1375,11 +1375,11 @@ body:not(.dark-mode) .msg-toast-ticker {
         /* ========================================================= */
         #actuators-panel-container {
             position: absolute;
-            bottom: 20px;
-            left: 602px;
+            top: 66px;
+            right: 20px;
             width: fit-content;
             min-width: 320px;
-            max-width: min(1040px, calc(100vw - 622px));
+            max-width: min(1040px, calc(100vw - 40px));
             height: 234px;
             box-sizing: border-box;
             overflow: hidden;
@@ -1644,7 +1644,7 @@ body:not(.dark-mode) .msg-toast-ticker {
         /* Avionics Grade Compass Rose Widget */
         #compass-widget {
             position: absolute;
-            bottom: 20px;
+            bottom: 10px;
             left: 345px;
             width: 244px;
             box-sizing: border-box;
@@ -1801,8 +1801,8 @@ body:not(.dark-mode) .msg-toast-ticker {
         /* LXNAV Circular Glass Cockpit MFD Widget (Classic Precision Cockpit with JetBrains Mono & Inter) */
         #lxnav-mfd-widget {
             position: absolute;
-            bottom: 618px;
-            right: 20px;
+            bottom: 10px;
+            left: 602px;
             width: 244px;
             min-width: 244px;
             max-width: 244px;
@@ -1819,7 +1819,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             box-shadow: var(--shadow);
             z-index: 100;
             user-select: none;
-            transition: opacity 0.25s ease, transform 0.25s ease;
+            transition: opacity 0.25s ease, transform 0.25s ease, left 0.3s ease;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -3851,21 +3851,11 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
 
         @media (max-height: 920px) {
-            #lxnav-mfd-widget {
-                bottom: 615px;
-                transform: scale(0.92);
-                transform-origin: bottom right;
-            }
             #eis-widget {
                 bottom: 188px;
             }
         }
         @media (max-height: 840px) {
-            #lxnav-mfd-widget {
-                bottom: 575px;
-                transform: scale(0.82);
-                transform-origin: bottom right;
-            }
             #eis-widget {
                 bottom: 184px;
                 transform: scale(0.92);
@@ -6696,7 +6686,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const isPanelOpen = panelEl && (panelEl.style.display !== 'none' && window.getComputedStyle(panelEl).display !== 'none') && !panelEl.classList.contains('collapsed');
             if (element.id === 'compass-widget') {
                 element.style.left = isPanelOpen ? '345px' : '20px';
-            } else if (element.id === 'actuators-panel-container') {
+            } else if (element.id === 'lxnav-mfd-widget') {
                 element.style.left = isPanelOpen ? '602px' : '277px';
             }
         }
@@ -6759,7 +6749,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         function toggleUiPanel() {
             const comp = document.getElementById('compass-widget');
-            const act = document.getElementById('actuators-panel-container');
+            const mfd = document.getElementById('lxnav-mfd-widget');
             const isVisible = uiPanel && (uiPanel.style.display !== 'none' && window.getComputedStyle(uiPanel).display !== 'none');
             const shouldOpen = !isVisible;
             resetPanelToDefaultSpot(uiPanel);
@@ -6768,8 +6758,8 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (comp && !comp.dataset.userDragged) {
                 comp.style.left = shouldOpen ? '345px' : '20px';
             }
-            if (act && !act.dataset.userDragged) {
-                act.style.left = shouldOpen ? '602px' : '277px';
+            if (mfd && !mfd.dataset.userDragged) {
+                mfd.style.left = shouldOpen ? '602px' : '277px';
             }
         }
         window.toggleUiPanel = toggleUiPanel;
@@ -8178,9 +8168,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 uiPanel.classList.add('collapsed');
                 if (btnExpandPanel) btnExpandPanel.style.display = 'flex';
                 const comp = document.getElementById('compass-widget');
-                const act = document.getElementById('actuators-panel-container');
+                const mfd = document.getElementById('lxnav-mfd-widget');
                 if (comp && !comp.dataset.userDragged) comp.style.left = '20px';
-                if (act && !act.dataset.userDragged) act.style.left = '277px';
+                if (mfd && !mfd.dataset.userDragged) mfd.style.left = '277px';
             };
         }
         if (btnExpandPanel && uiPanel) {
@@ -8188,9 +8178,9 @@ body:not(.dark-mode) .msg-toast-ticker {
                 uiPanel.classList.remove('collapsed');
                 btnExpandPanel.style.display = 'none';
                 const comp = document.getElementById('compass-widget');
-                const act = document.getElementById('actuators-panel-container');
+                const mfd = document.getElementById('lxnav-mfd-widget');
                 if (comp && !comp.dataset.userDragged) comp.style.left = '345px';
-                if (act && !act.dataset.userDragged) act.style.left = '602px';
+                if (mfd && !mfd.dataset.userDragged) mfd.style.left = '602px';
             };
         }
 
