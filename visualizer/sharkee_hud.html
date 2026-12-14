@@ -1376,10 +1376,10 @@ body:not(.dark-mode) .msg-toast-ticker {
         #actuators-panel-container {
             position: absolute;
             bottom: 20px;
-            left: 345px;
+            left: 602px;
             width: fit-content;
             min-width: 320px;
-            max-width: min(1040px, calc(100vw - 365px));
+            max-width: min(1040px, calc(100vw - 622px));
             height: 234px;
             box-sizing: border-box;
             overflow: hidden;
@@ -1976,8 +1976,8 @@ body:not(.dark-mode) .msg-toast-ticker {
         /* Live Weather & Terminal Widget */
         #weather-widget {
             position: absolute;
-            top: 65px;
-            right: 20px;
+            top: 66px;
+            right: 354px;
             width: 324px;
             max-height: calc(100vh - 120px);
             overflow-y: auto;
@@ -2189,8 +2189,8 @@ body:not(.dark-mode) .msg-toast-ticker {
            ============================================================ */
         #fms-widget {
             position: absolute;
-            top: 55px;
-            right: 20px;
+            top: 20px;
+            left: 345px;
             width: 420px;
             background: linear-gradient(180deg, #242933 0%, #1a1e26 40%, #14171d 100%);
             border: 2px solid #333a4a;
@@ -4665,8 +4665,8 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         #messages-drawer {
             position: fixed;
-            bottom: 94px;
-            right: 16px;
+            bottom: 16px;
+            right: 354px;
             width: 420px;
             max-width: calc(100vw - 32px);
             height: 330px;
@@ -6694,8 +6694,10 @@ body:not(.dark-mode) .msg-toast-ticker {
             element.style.bottom = '';
             const panelEl = document.getElementById('ui-panel');
             const isPanelOpen = panelEl && (panelEl.style.display !== 'none' && window.getComputedStyle(panelEl).display !== 'none') && !panelEl.classList.contains('collapsed');
-            if (element.id === 'compass-widget' || element.id === 'actuators-panel-container') {
+            if (element.id === 'compass-widget') {
                 element.style.left = isPanelOpen ? '345px' : '20px';
+            } else if (element.id === 'actuators-panel-container') {
+                element.style.left = isPanelOpen ? '602px' : '277px';
             }
         }
         window.resetPanelToDefaultSpot = resetPanelToDefaultSpot;
@@ -6767,7 +6769,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 comp.style.left = shouldOpen ? '345px' : '20px';
             }
             if (act && !act.dataset.userDragged) {
-                act.style.left = shouldOpen ? '345px' : '20px';
+                act.style.left = shouldOpen ? '602px' : '277px';
             }
         }
         window.toggleUiPanel = toggleUiPanel;
@@ -8178,7 +8180,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 const comp = document.getElementById('compass-widget');
                 const act = document.getElementById('actuators-panel-container');
                 if (comp && !comp.dataset.userDragged) comp.style.left = '20px';
-                if (act && !act.dataset.userDragged) act.style.left = '20px';
+                if (act && !act.dataset.userDragged) act.style.left = '277px';
             };
         }
         if (btnExpandPanel && uiPanel) {
@@ -8188,7 +8190,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 const comp = document.getElementById('compass-widget');
                 const act = document.getElementById('actuators-panel-container');
                 if (comp && !comp.dataset.userDragged) comp.style.left = '345px';
-                if (act && !act.dataset.userDragged) act.style.left = '345px';
+                if (act && !act.dataset.userDragged) act.style.left = '602px';
             };
         }
 
