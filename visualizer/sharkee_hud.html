@@ -13203,7 +13203,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 pure2DSmoothLon = targetLon;
                 pure2DSmoothHdg = targetHdg;
             } else {
-                const alphaHdg = 1.0 - Math.exp(-9.0 * dt);
+                const alphaHdg = 1.0 - Math.exp(-4.5 * dt);
                 const dHdg = ((targetHdg - pure2DSmoothHdg + 540.0) % 360.0) - 180.0;
                 pure2DSmoothHdg = Math.abs(dHdg) < 0.02 ? targetHdg : (((pure2DSmoothHdg + dHdg * alphaHdg) % 360.0 + 360.0) % 360.0);
 
@@ -13214,15 +13214,36 @@ body:not(.dark-mode) .msg-toast-ticker {
                 pure2DSmoothLon = (Math.abs(dLon) < 1e-8) ? targetLon : (pure2DSmoothLon + dLon * alphaPos);
             }
 
+            const followingNow = pure2DFollowAircraft && !_pure2DPointerDown && !(window.pure2DMap._isUserZooming && window.pure2DMap._isUserZooming());
+            if (followingNow) {
+                if ((_pure2DLastFollowLat !== targetLat || _pure2DLastFollowLon !== targetLon) &&
+                    (nowMs - _pure2DLastFollowEaseMs) >= 120) {
+                    _pure2DLastFollowLat = targetLat;
+                    _pure2DLastFollowLon = targetLon;
+                    _pure2DLastFollowEaseMs = nowMs;
+                    window.pure2DMap.easeTo({ center: [targetLon, targetLat], duration: 160, easing: (t) => t });
+                }
+                const c = window.pure2DMap.getCenter();
+                if (c) {
+                    pure2DSmoothLat = c.lat;
+                    pure2DSmoothLon = c.lng;
+                }
+            }
+
             if (pure2DAircraftMarker) {
                 pure2DAircraftMarker.setLngLat([pure2DSmoothLon, pure2DSmoothLat]);
                 const svgEl = document.getElementById('mp2d-aircraft-svg');
                 if (svgEl) {
-                    svgEl.style.transform = `rotate(${pure2DSmoothHdg.toFixed(2)}deg)`;
+                    const snappedHdg = (Math.round(pure2DSmoothHdg * 4) / 4).toFixed(2);
+                    svgEl.style.transform = `rotate(${snappedHdg}deg)`;
                 }
             }
 
-            const hdgTip = _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, pure2DSmoothHdg, 450);
+            if (!smooth || _pure2DLastHdgLineDeg === null || (nowMs - _pure2DLastHdgLineMs) >= 120) {
+                _pure2DLastHdgLineDeg = pure2DSmoothHdg;
+                _pure2DLastHdgLineMs = nowMs;
+            }
+            const hdgTip = _destPointLatLon(pure2DSmoothLat, pure2DSmoothLon, _pure2DLastHdgLineDeg, 450);
             _pure2DLastHeadingPts = pure2DShowVectors ? [[pure2DSmoothLat, pure2DSmoothLon], hdgTip] : [];
 
             let tgtTip = null;
@@ -13242,17 +13263,6 @@ body:not(.dark-mode) .msg-toast-ticker {
                 _pure2DTrailDirty = false;
                 _pure2DLastTrailUploadMs = nowMs;
                 _setGeoLine(window.pure2DMap, 'pure2d-trail-src', pure2DFlightTrailLatLngs.map(p => [p[1], p[0]]));
-            }
-
-            const followingNow = pure2DFollowAircraft && !_pure2DPointerDown && !(window.pure2DMap._isUserZooming && window.pure2DMap._isUserZooming());
-            if (followingNow) {
-                if ((_pure2DLastFollowLat !== targetLat || _pure2DLastFollowLon !== targetLon) &&
-                    (nowMs - _pure2DLastFollowEaseMs) >= 120) {
-                    _pure2DLastFollowLat = targetLat;
-                    _pure2DLastFollowLon = targetLon;
-                    _pure2DLastFollowEaseMs = nowMs;
-                    window.pure2DMap.easeTo({ center: [targetLon, targetLat], duration: 160, easing: (t) => t });
-                }
             }
             _renderPure2DVectors();
         }
