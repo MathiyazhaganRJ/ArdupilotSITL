@@ -13032,6 +13032,17 @@ body:not(.dark-mode) .msg-toast-ticker {
             updateLine(hdgLine, _pure2DLastHeadingPts);
         }
 
+        function _syncPure2DZoomOrigin(map) {
+            if (!map) return;
+            const opts = pure2DFollowAircraft ? { around: 'center' } : {};
+            if (map.scrollZoom && typeof map.scrollZoom.enable === 'function') {
+                map.scrollZoom.enable(opts);
+            }
+            if (map.touchZoomRotate && typeof map.touchZoomRotate.enable === 'function') {
+                map.touchZoomRotate.enable(opts);
+            }
+        }
+
         function ensurePure2DMap() {
             if (typeof maplibregl === 'undefined') return null;
             const mapDiv = document.getElementById('pure-2d-leaflet-map');
@@ -13144,6 +13155,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 const _disablePure2DFollowOnDrag = () => {
                     if (pure2DFollowAircraft) {
                         pure2DFollowAircraft = false;
+                        _syncPure2DZoomOrigin(map);
                         const btnF = document.getElementById('btn-pure2d-follow');
                         if (btnF) btnF.classList.remove('active');
                         const chkF = document.getElementById('chk-pure2d-follow');
@@ -13180,6 +13192,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                 });
 
                 window.pure2DMap = map;
+                _syncPure2DZoomOrigin(map);
                 syncPure2DWaypoints();
                 updatePure2DAircraft();
             }
@@ -13315,6 +13328,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             const lon = (typeof currentPlaneLon === 'number' && Math.abs(currentPlaneLon) > 0.001)
                 ? currentPlaneLon : ((typeof homeLon === 'number' && homeLon !== null) ? homeLon : 77.3137);
             pure2DFollowAircraft = true;
+            _syncPure2DZoomOrigin(map);
             const btnF = document.getElementById('btn-pure2d-follow');
             if (btnF) btnF.classList.add('active');
             map.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 15), duration: 350 });
@@ -13323,6 +13337,7 @@ body:not(.dark-mode) .msg-toast-ticker {
 
         function togglePure2DFollow(forceVal) {
             pure2DFollowAircraft = (forceVal !== undefined) ? !!forceVal : !pure2DFollowAircraft;
+            _syncPure2DZoomOrigin(window.pure2DMap);
             const btnF = document.getElementById('btn-pure2d-follow');
             if (btnF) btnF.classList.toggle('active', pure2DFollowAircraft);
             const chkF = document.getElementById('chk-pure2d-follow');
