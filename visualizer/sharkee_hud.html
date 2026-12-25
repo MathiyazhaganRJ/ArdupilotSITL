@@ -13541,6 +13541,37 @@ body:not(.dark-mode) .msg-toast-ticker {
         let latestNedX = 0, latestNedY = 0, hasNedPos = false;
 
         // Unified Geodetic EKF Origin Lock - Anchors map, waypoints, and vehicle to exact same coordinate
+        function maybeRelocateHomeFromTelemetry(lat, lon) {
+            if (typeof lat !== 'number' || typeof lon !== 'number' || Math.abs(lat) < 0.001 || isNaN(lat) || isNaN(lon)) return;
+            const isAirborne = (typeof currentPlaneAltRel === 'number' && currentPlaneAltRel > 4.0) ||
+                               (typeof planeGroundSpd === 'number' && planeGroundSpd > 2.0) ||
+                               (typeof isArmed !== 'undefined' && isArmed);
+            const needsInitialLock = !ekfHomeInitialized || homeLat === null;
+            if (isAirborne && !needsInitialLock) return;
+
+            let candLat = lat;
+            let candLon = lon;
+            if (hasNedPos) {
+                const latRad = lat * (Math.PI / 180.0);
+                const mPerDegLat = 111132.954 - 559.822 * Math.cos(2 * latRad) + 1.175 * Math.cos(4 * latRad);
+                const mPerDegLon = 111412.84 * Math.cos(latRad) - 93.5 * Math.cos(3 * latRad);
+                candLat = lat - (latestNedX / mPerDegLat);
+                candLon = lon - (latestNedY / mPerDegLon);
+            }
+            if (needsInitialLock) {
+                initEkfHome(candLat, candLon, false, false);
+                return;
+            }
+            // Only relocate an already-locked EKF origin if the computed origin itself jumped >500m while disarmed on ground
+            const originJumpM = Math.hypot(
+                (candLat - homeLat) * 111320,
+                (candLon - homeLon) * 111320 * Math.cos(candLat * Math.PI / 180)
+            );
+            if (!isAirborne && originJumpM > 500) {
+                initEkfHome(candLat, candLon, true, false);
+            }
+        }
+
         function initEkfHome(hLat, hLon, forceRecenter = false, isUserCommand = false) {
             if (typeof hLat !== 'number' || typeof hLon !== 'number' || Math.abs(hLat) < 0.001 || isNaN(hLat) || isNaN(hLon)) return;
 
@@ -16314,27 +16345,8 @@ body:not(.dark-mode) .msg-toast-ticker {
                     }
 
                     // Mode-Aware Map Alignment & Seamless Dynamic Tile Streaming
-                    const isAirborne = (typeof currentPlaneAltRel === 'number' && currentPlaneAltRel > 4.0) ||
-                                       (typeof planeGroundSpd === 'number' && planeGroundSpd > 2.0);
-                    const distToHome = (typeof homeLat === 'number' && homeLat !== null && typeof homeLon === 'number' && homeLon !== null)
-                        ? Math.hypot((data.lat - homeLat) * 111320, (data.lon - homeLon) * 111320 * Math.cos(data.lat * Math.PI / 180))
-                        : 9999999;
-
-                    const needsInitialLock = !ekfHomeInitialized || homeLat === null;
-                    const isRelocatedOnGround = !isAirborne && (typeof homeLat === 'number' && homeLat !== null && distToHome > 200);
-
-                    if (!isAirborne && hasNedPos) {
-                        const latRad = data.lat * (Math.PI / 180.0);
-                        const mPerDegLat = 111132.954 - 559.822 * Math.cos(2 * latRad) + 1.175 * Math.cos(4 * latRad);
-                        const mPerDegLon = 111412.84 * Math.cos(latRad) - 93.5 * Math.cos(3 * latRad);
-                        const calcHomeLat = data.lat - (latestNedX / mPerDegLat);
-                        const calcHomeLon = data.lon - (latestNedY / mPerDegLon);
-                        if (isOnlineMode || needsInitialLock || isRelocatedOnGround) {
-                            initEkfHome(calcHomeLat, calcHomeLon, isRelocatedOnGround, false);
-                        }
-                    } else if (needsInitialLock || isRelocatedOnGround) {
-                        initEkfHome(data.lat, data.lon, isRelocatedOnGround, false);
-                    } else if (isOnlineMode) {
+                    maybeRelocateHomeFromTelemetry(data.lat, data.lon);
+                    if (isOnlineMode && ekfHomeInitialized) {
                         const activePreset = document.getElementById('map-cache-preset')?.value || 'default';
                         if (activePreset !== 'new') {
                             const isTabVisible = !document.hidden && (Date.now() - lastRenderTime < 400);
@@ -16572,27 +16584,7 @@ body:not(.dark-mode) .msg-toast-ticker {
                         syncOnlineVehicleCoordinates(data.gps_lat, data.gps_lon);
                     }
 
-                    const isAirborne = (typeof currentPlaneAltRel === 'number' && currentPlaneAltRel > 4.0) ||
-                                       (typeof planeGroundSpd === 'number' && planeGroundSpd > 2.0);
-                    const distToHome = (typeof homeLat === 'number' && homeLat !== null && typeof homeLon === 'number' && homeLon !== null)
-                        ? Math.hypot((data.gps_lat - homeLat) * 111320, (data.gps_lon - homeLon) * 111320 * Math.cos(data.gps_lat * Math.PI / 180))
-                        : 9999999;
-
-                    const needsInitialLock = !ekfHomeInitialized || homeLat === null;
-                    const isRelocatedOnGround = !isAirborne && (typeof homeLat === 'number' && homeLat !== null && distToHome > 200);
-
-                    if (!isAirborne && hasNedPos) {
-                        const latRad = data.gps_lat * (Math.PI / 180.0);
-                        const mPerDegLat = 111132.954 - 559.822 * Math.cos(2 * latRad) + 1.175 * Math.cos(4 * latRad);
-                        const mPerDegLon = 111412.84 * Math.cos(latRad) - 93.5 * Math.cos(3 * latRad);
-                        const calcHomeLat = data.gps_lat - (latestNedX / mPerDegLat);
-                        const calcHomeLon = data.gps_lon - (latestNedY / mPerDegLon);
-                        if (isOnlineMode || needsInitialLock || isRelocatedOnGround) {
-                            initEkfHome(calcHomeLat, calcHomeLon, isRelocatedOnGround, false);
-                        }
-                    } else if (needsInitialLock || isRelocatedOnGround) {
-                        initEkfHome(data.gps_lat, data.gps_lon, isRelocatedOnGround, false);
-                    }
+                    maybeRelocateHomeFromTelemetry(data.gps_lat, data.gps_lon);
                 }
                 const fixTypes = ['NO GPS', 'NO FIX', '2D FIX', '3D FIX', 'DGPS', 'RTK FLT', 'RTK FIX'];
                 const fixName = fixTypes[data.fix_type] || `FIX (${data.fix_type})`;
