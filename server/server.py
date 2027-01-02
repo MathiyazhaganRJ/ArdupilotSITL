@@ -33,6 +33,7 @@ ROOT_DIR = os.path.abspath(os.path.join(SERVER_DIR, '..'))
 VIS_DIR = os.path.join(ROOT_DIR, 'visualizer')
 HTTP_PORT = 8000
 WS_PORT = 8766
+RTSP_PORT = 8554
 
 def get_app_icon_path():
     candidates = (
@@ -3221,7 +3222,49 @@ def start_http_server():
                 self.end_headers()
                 return
 
-            # 5. OpenSky ADS-B Radar proxy
+            # 5. OSD Terrain Video MJPEG Stream & Status
+            elif self.path.startswith('/terrain_video.mjpeg'):
+                self.send_response(200)
+                self.send_header('Content-Type', 'multipart/x-mixed-replace; boundary=osdframe')
+                self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+                self.send_header('Pragma', 'no-cache')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                osd_stream_buf.inc_mjpeg(1)
+                last_seq = -1
+                try:
+                    while True:
+                        frame_bytes, seq = osd_stream_buf.wait_frame(last_seq, timeout=0.5)
+                        if not frame_bytes:
+                            frame_bytes = osd_stream_buf.get_placeholder()
+                        else:
+                            last_seq = seq
+                        hdr = (
+                            b"--osdframe\r\n"
+                            b"Content-Type: image/jpeg\r\n"
+                            + f"Content-Length: {len(frame_bytes)}\r\n\r\n".encode('ascii')
+                        )
+                        self.wfile.write(hdr + frame_bytes + b"\r\n")
+                        self.wfile.flush()
+                        if seq == -1:
+                            time.sleep(0.25)
+                except Exception:
+                    pass
+                finally:
+                    osd_stream_buf.inc_mjpeg(-1)
+                return
+
+            elif self.path.startswith('/api/osd_stream_status'):
+                body = json.dumps(osd_stream_buf.status()).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            # 6. OpenSky ADS-B Radar proxy
             elif self.path.startswith('/api/opensky'):
                 parsed = urllib.parse.urlparse(self.path)
                 params = urllib.parse.parse_qs(parsed.query)
@@ -3307,6 +3350,21 @@ def start_http_server():
                     self.wfile.write(json.dumps({"error": str(e)}).encode('utf-8'))
                 return
 
+            elif self.path.startswith('/api/osd_frame'):
+                content_len = int(self.headers.get('Content-Length', 0))
+                if content_len <= 0 or content_len > 8 * 1024 * 1024:
+                    self.send_response(400)
+                    self.end_headers()
+                    return
+                frame_bytes = self.rfile.read(content_len)
+                osd_stream_buf.push_frame(frame_bytes)
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(b'{"ok":true}')
+                return
+
             elif self.path.startswith('/api/connect_mavlink'):
                 content_len = int(self.headers.get('Content-Length', 0))
                 body = self.rfile.read(content_len).decode('utf-8') if content_len > 0 else '{}'
@@ -3361,7 +3419,348 @@ def start_http_server():
     with httpd:
         http_server_ready_event.set()
         print(f"HTTP Web Server with Offline Tile Cache started on port {HTTP_PORT} (serving {VIS_DIR})")
+        threading.Thread(target=start_rtsp_server, daemon=True).start()
         httpd.serve_forever()
+
+class OSDStreamBuffer:
+    """Thread-safe latest-frame buffer for MJPEG + RTSP (RFC 2435 RTP/JPEG) streaming."""
+    def __init__(self):
+        self._cond = threading.Condition()
+        self._frame = None
+        self._seq = 0
+        self._last_ts = 0.0
+        self._fps = 0.0
+        self._mjpeg_clients = 0
+        self._rtsp_clients = 0
+        self._placeholder = None
+
+    def get_placeholder(self):
+        if self._placeholder is not None:
+            return self._placeholder
+        try:
+            import numpy as np
+            import cv2
+            img = np.zeros((360, 640, 3), dtype=np.uint8)
+            img[:] = (14, 18, 26)
+            cv2.putText(img, "SHARK HAWK OSD TERRAIN STREAM", (95, 165), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 229, 255), 2, cv2.LINE_AA)
+            cv2.putText(img, "Waiting for FPV/OSD Terrain tab frames...", (130, 205), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (180, 195, 215), 1, cv2.LINE_AA)
+            ok, enc = cv2.imencode('.jpg', img, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+            if ok:
+                self._placeholder = enc.tobytes()
+                return self._placeholder
+        except Exception:
+            pass
+        return b""
+
+    def push_frame(self, jpg_bytes):
+        now = time.time()
+        with self._cond:
+            if self._last_ts > 0:
+                dt = now - self._last_ts
+                if 0.005 < dt < 2.0:
+                    inst_fps = 1.0 / dt
+                    self._fps = inst_fps if self._fps == 0.0 else (0.8 * self._fps + 0.2 * inst_fps)
+            self._last_ts = now
+            self._frame = jpg_bytes
+            self._seq += 1
+            self._cond.notify_all()
+
+    def wait_frame(self, last_seq, timeout=0.5):
+        with self._cond:
+            if self._seq == last_seq:
+                self._cond.wait(timeout=timeout)
+            return self._frame, self._seq
+
+    def inc_mjpeg(self, delta):
+        with self._cond:
+            self._mjpeg_clients = max(0, self._mjpeg_clients + delta)
+
+    def inc_rtsp(self, delta):
+        with self._cond:
+            self._rtsp_clients = max(0, self._rtsp_clients + delta)
+
+    def status(self):
+        with self._cond:
+            active = (self._frame is not None) and ((time.time() - self._last_ts) < 2.5)
+            return {
+                "active": active,
+                "fps": round(self._fps, 1) if active else 0.0,
+                "seq": self._seq,
+                "clients_mjpeg": self._mjpeg_clients,
+                "clients_rtsp": self._rtsp_clients,
+                "mjpeg_url": f"http://127.0.0.1:{HTTP_PORT}/terrain_video.mjpeg",
+                "rtsp_url": f"rtsp://127.0.0.1:{RTSP_PORT}/terrain",
+            }
+
+osd_stream_buf = OSDStreamBuffer()
+
+def _parse_jpeg_for_rtp(jpg_bytes):
+    """Extract width, height, subsampling type, DQT tables, DRI, and entropy scan payload for RFC 2435."""
+    data = jpg_bytes
+    n = len(data)
+    if n < 4 or data[0:2] != b'\xff\xd8':
+        return None
+    pos = 2
+    width = height = 0
+    jpeg_type = 1
+    dri = 0
+    qtables = {}
+    scan_data = None
+    while pos + 3 < n:
+        if data[pos] != 0xFF:
+            pos += 1
+            continue
+        while pos < n and data[pos] == 0xFF:
+            pos += 1
+        if pos >= n:
+            break
+        marker = data[pos]
+        pos += 1
+        if marker in (0xD8, 0xD9) or (0xD0 <= marker <= 0xD7):
+            continue
+        if pos + 2 > n:
+            break
+        seg_len = int.from_bytes(data[pos:pos + 2], 'big')
+        if seg_len < 2 or pos + seg_len > n:
+            break
+        seg = data[pos + 2:pos + seg_len]
+        pos += seg_len
+        if marker == 0xC0 and len(seg) >= 9:  # SOF0
+            height = int.from_bytes(seg[1:3], 'big')
+            width = int.from_bytes(seg[3:5], 'big')
+            num_comp = seg[5]
+            if num_comp >= 1:
+                samp = seg[7]
+                h_samp = (samp >> 4) & 0x0F
+                v_samp = samp & 0x0F
+                jpeg_type = 1 if (h_samp == 2 and v_samp == 2) else 0
+        elif marker == 0xDB:  # DQT
+            qpos = 0
+            while qpos < len(seg):
+                pq_tq = seg[qpos]
+                qpos += 1
+                tq = pq_tq & 0x0F
+                prec = (pq_tq >> 4) & 0x0F
+                qsize = 128 if prec else 64
+                if qpos + qsize <= len(seg):
+                    qtables[tq] = seg[qpos:qpos + qsize]
+                qpos += qsize
+        elif marker == 0xDD and len(seg) >= 2:  # DRI
+            dri = int.from_bytes(seg[0:2], 'big')
+        elif marker == 0xDA:  # SOS
+            # Scan data runs until EOI (0xFFD9)
+            eoi = data.rfind(b'\xff\xd9', pos)
+            scan_data = data[pos:eoi] if eoi != -1 else data[pos:]
+            break
+    if not width or not height or not scan_data or 0 not in qtables:
+        return None
+    q0 = qtables[0]
+    q1 = qtables.get(1, q0)
+    if dri > 0:
+        jpeg_type |= 64
+    return (width, height, jpeg_type, dri, q0 + q1, scan_data)
+
+def _handle_rtsp_client(conn):
+    import socket
+    import struct
+    import random
+    conn.settimeout(5.0)
+    playing = False
+    send_lock = threading.Lock()
+    session_id = f"{random.randint(10000000, 99999999)}"
+    interleaved_ch = 0
+    stop_evt = threading.Event()
+
+    def send_rtsp_resp(cseq, status_line, headers=None, body=b""):
+        lines = [status_line, f"CSeq: {cseq}"]
+        if headers:
+            lines.extend(headers)
+        if body:
+            lines.append(f"Content-Length: {len(body)}")
+        raw = ("\r\n".join(lines) + "\r\n\r\n").encode('ascii') + body
+        with send_lock:
+            conn.sendall(raw)
+
+    def stream_worker():
+        osd_stream_buf.inc_rtsp(1)
+        rtp_seq = random.randint(0, 65535)
+        ssrc = random.randint(1, 0x7FFFFFFF)
+        last_seq = -1
+        t0 = time.monotonic()
+        try:
+            while not stop_evt.is_set():
+                jpg_bytes, seq = osd_stream_buf.wait_frame(last_seq, timeout=0.5)
+                if not jpg_bytes:
+                    jpg_bytes = osd_stream_buf.get_placeholder()
+                else:
+                    last_seq = seq
+                if not jpg_bytes:
+                    time.sleep(0.1)
+                    continue
+                parsed = _parse_jpeg_for_rtp(jpg_bytes)
+                if not parsed:
+                    continue
+                width, height, jpeg_type, dri, qblob, scan = parsed
+                rtp_ts = int((time.monotonic() - t0) * 90000.0) & 0xFFFFFFFF
+                w_blk = (width + 7) // 8
+                h_blk = (height + 7) // 8
+                offset = 0
+                scan_len = len(scan)
+                max_chunk = 1350
+                while offset < scan_len and not stop_evt.is_set():
+                    extra_hdr = bytearray()
+                    if (jpeg_type & 64) != 0:
+                        extra_hdr += struct.pack('>HH', dri, 0xFFFF)
+                    if offset == 0:
+                        extra_hdr += struct.pack('>BBH', 0, 0, len(qblob)) + qblob
+                    avail = max(256, max_chunk - len(extra_hdr))
+                    chunk = scan[offset:offset + avail]
+                    is_last = (offset + len(chunk)) >= scan_len
+                    rtp_hdr = struct.pack(
+                        '>BBHII',
+                        0x80,
+                        (0x80 | 26) if is_last else 26,
+                        rtp_seq & 0xFFFF,
+                        rtp_ts,
+                        ssrc
+                    )
+                    jpeg_hdr = struct.pack(
+                        '>BBBBBBBB',
+                        0,
+                        (offset >> 16) & 0xFF,
+                        (offset >> 8) & 0xFF,
+                        offset & 0xFF,
+                        jpeg_type & 0xFF,
+                        255,
+                        w_blk & 0xFF,
+                        h_blk & 0xFF
+                    )
+                    pkt = rtp_hdr + jpeg_hdr + bytes(extra_hdr) + chunk
+                    frame_hdr = struct.pack('>BBH', 0x24, interleaved_ch, len(pkt))
+                    with send_lock:
+                        conn.sendall(frame_hdr + pkt)
+                    rtp_seq = (rtp_seq + 1) & 0xFFFF
+                    offset += len(chunk)
+                if seq == -1:
+                    time.sleep(0.25)
+        except Exception:
+            stop_evt.set()
+        finally:
+            osd_stream_buf.inc_rtsp(-1)
+
+    buf = b""
+    stream_thread = None
+    try:
+        while not stop_evt.is_set():
+            try:
+                chunk = conn.recv(4096)
+            except socket.timeout:
+                continue
+            if not chunk:
+                break
+            buf += chunk
+            while b"\r\n\r\n" in buf:
+                head_raw, buf = buf.split(b"\r\n\r\n", 1)
+                # Skip any interleaved RTCP packets starting with '$'
+                while head_raw.startswith(b"$") and len(head_raw) >= 4:
+                    plen = int.from_bytes(head_raw[2:4], 'big')
+                    if len(head_raw) >= 4 + plen:
+                        head_raw = head_raw[4 + plen:]
+                    else:
+                        break
+                lines = head_raw.decode('ascii', errors='ignore').split("\r\n")
+                if not lines or " " not in lines[0]:
+                    continue
+                method = lines[0].split(" ")[0].upper()
+                cseq = "1"
+                transport = ""
+                for ln in lines[1:]:
+                    low = ln.lower()
+                    if low.startswith("cseq:"):
+                        cseq = ln.split(":", 1)[1].strip()
+                    elif low.startswith("transport:"):
+                        transport = ln.split(":", 1)[1].strip()
+                if method == "OPTIONS":
+                    send_rtsp_resp(cseq, "RTSP/1.0 200 OK", ["Public: OPTIONS, DESCRIBE, SETUP, PLAY, TEARDOWN, GET_PARAMETER"])
+                elif method == "DESCRIBE":
+                    sdp = (
+                        "v=0\r\n"
+                        "o=- 0 0 IN IP4 127.0.0.1\r\n"
+                        "s=Shark Hawk OSD Terrain Video\r\n"
+                        "t=0 0\r\n"
+                        "m=video 0 RTP/AVP 26\r\n"
+                        "c=IN IP4 0.0.0.0\r\n"
+                        "a=rtpmap:26 JPEG/90000\r\n"
+                        "a=control:trackID=0\r\n"
+                    ).encode('ascii')
+                    send_rtsp_resp(cseq, "RTSP/1.0 200 OK", ["Content-Type: application/sdp"], sdp)
+                elif method == "SETUP":
+                    if "interleaved=" in transport:
+                        try:
+                            part = transport.split("interleaved=", 1)[1].split(";", 1)[0]
+                            interleaved_ch = int(part.split("-")[0])
+                        except Exception:
+                            interleaved_ch = 0
+                    send_rtsp_resp(
+                        cseq,
+                        "RTSP/1.0 200 OK",
+                        [
+                            f"Session: {session_id}",
+                            f"Transport: RTP/AVP/TCP;unicast;interleaved={interleaved_ch}-{interleaved_ch + 1}"
+                        ]
+                    )
+                elif method == "PLAY":
+                    send_rtsp_resp(cseq, "RTSP/1.0 200 OK", [f"Session: {session_id}", "Range: npt=0.000-"])
+                    if not playing:
+                        playing = True
+                        stream_thread = threading.Thread(target=stream_worker, daemon=True)
+                        stream_thread.start()
+                elif method == "GET_PARAMETER":
+                    send_rtsp_resp(cseq, "RTSP/1.0 200 OK", [f"Session: {session_id}"])
+                elif method == "TEARDOWN":
+                    send_rtsp_resp(cseq, "RTSP/1.0 200 OK", [f"Session: {session_id}"])
+                    stop_evt.set()
+                    break
+                else:
+                    send_rtsp_resp(cseq, "RTSP/1.0 200 OK")
+    except Exception:
+        pass
+    finally:
+        stop_evt.set()
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+def start_rtsp_server():
+    import socket
+    global RTSP_PORT
+    srv = None
+    base_port = int(RTSP_PORT)
+    for cand in range(base_port, base_port + 11):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("0.0.0.0", cand))
+            s.listen(16)
+            RTSP_PORT = cand
+            srv = s
+            break
+        except OSError:
+            try:
+                s.close()
+            except Exception:
+                pass
+    if srv is None:
+        print(f"[Notice] No free RTSP port found in range {base_port}-{base_port + 10}")
+        return
+    print(f"RTSP OSD Terrain Video Server started on rtsp://127.0.0.1:{RTSP_PORT}/terrain (MJPEG: http://127.0.0.1:{HTTP_PORT}/terrain_video.mjpeg)")
+    while True:
+        try:
+            conn, _ = srv.accept()
+            threading.Thread(target=_handle_rtsp_client, args=(conn,), daemon=True).start()
+        except Exception:
+            break
 
 async def main():
     global WS_PORT
@@ -3511,6 +3910,7 @@ if __name__ == "__main__":
     parser.add_argument("--headless", "--no-gui", action="store_true", help="Run without native desktop window (opens standalone app tab / browser)")
     parser.add_argument("--http-port", type=int, default=8000, help="HTTP server base port (default: 8000)")
     parser.add_argument("--ws-port", type=int, default=8766, help="WebSocket server base port (default: 8766)")
+    parser.add_argument("--rtsp-port", type=int, default=8554, help="RTSP OSD terrain video server base port (default: 8554)")
     parser.add_argument("--connect", "--mavlink", "-c", default=None, help="MAVLink target (e.g. tcp:127.0.0.1:5762, udpin:0.0.0.0:14550, COM3:115200)")
     parser.add_argument("--udp", "-u", default=None, help="Connect via UDP port or IP:PORT (e.g. 14550, 0.0.0.0:14550)")
     parser.add_argument("--com", default=None, help="Connect via serial COM port (e.g. COM3 or COM3:115200)")
@@ -3520,6 +3920,7 @@ if __name__ == "__main__":
 
     HTTP_PORT = args.http_port
     WS_PORT = args.ws_port
+    RTSP_PORT = args.rtsp_port
 
     # Ensure Windows taskbar displays the custom app icon instead of generic python.exe
     try:
