@@ -6513,14 +6513,6 @@ body:not(.dark-mode) .msg-toast-ticker {
 
     <div id="canvas-container"></div>
     <canvas id="osd-video-canvas" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:6;display:none;"></canvas>
-    <div id="osd-stream-bar" style="position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:120;display:none;align-items:center;gap:6px;padding:5px 10px;border-radius:12px;background:var(--panel-bg);border:1px solid var(--border-color);backdrop-filter:blur(16px);box-shadow:var(--shadow);font-size:11px;font-weight:700;color:var(--text-primary);white-space:nowrap;">
-        <span style="color:#00ff66;letter-spacing:0.4px;">OSD TERRAIN</span>
-        <button type="button" class="pure2d-pill-btn" id="btn-osd-stream-toggle" onclick="toggleOsdStream()" title="Stream 3D Terrain + OSD to RTSP &amp; MJPEG">Stream OFF</button>
-        <button type="button" class="pure2d-pill-btn" id="btn-osd-copy-rtsp" onclick="copyOsdStreamUrl('rtsp')" title="Copy RTSP URL for Mission Planner HUD">Copy RTSP</button>
-        <button type="button" class="pure2d-pill-btn" id="btn-osd-copy-mjpeg" onclick="copyOsdStreamUrl('mjpeg')" title="Copy MJPEG URL for Browser / Mission Planner">Copy MJPEG</button>
-        <button type="button" class="pure2d-pill-btn" id="btn-osd-open-tab" onclick="openSeparateOsdTab()" title="Open OSD Terrain Video in Separate Tab">Separate Tab</button>
-        <button type="button" class="pure2d-pill-btn" onclick="setCameraMode('corv_chase')" title="Exit OSD View [Hotkey '1']">Exit</button>
-    </div>
     <div id="pure-2d-leaflet-map"></div>
     <div id="pure-2d-controls-pill">
         <span style="color: #30d158; letter-spacing: 0.4px;">2D MAP</span>
@@ -13437,9 +13429,7 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (corvBtnChase) corvBtnChase.classList.toggle('active', mode === 'corv_chase');
 
             const osdCanvas = document.getElementById('osd-video-canvas');
-            const osdBar = document.getElementById('osd-stream-bar');
             if (osdCanvas) osdCanvas.style.display = (mode === 'fpv_osd') ? 'block' : 'none';
-            if (osdBar) osdBar.style.display = (mode === 'fpv_osd') ? 'flex' : 'none';
 
             if (typeof vtolGroup !== 'undefined' && vtolGroup) {
                 vtolGroup.visible = (mode !== 'fpv_osd');
@@ -13506,17 +13496,24 @@ body:not(.dark-mode) .msg-toast-ticker {
         // =========================================================
         let _preOsdCameraMode = 'corv_chase';
         let _osdStreamEnabled = false;
+        let _osdRemoteClientsActive = false;
         let _osdStreamInFlight = false;
         let _osdLastPushMs = 0;
         let _osdStreamCaptureCanvas = null;
         let _osdRtspPort = 8554;
 
-        fetch('/api/osd_stream_status').then(r => r.json()).then(st => {
-            if (st && st.rtsp_url) {
-                const m = String(st.rtsp_url).match(/:(\d+)\//);
-                if (m) _osdRtspPort = parseInt(m[1], 10) || 8554;
-            }
-        }).catch(() => {});
+        function _pollOsdClientStatus() {
+            fetch('/api/osd_stream_status').then(r => r.json()).then(st => {
+                if (!st) return;
+                if (st.rtsp_url) {
+                    const m = String(st.rtsp_url).match(/:(\d+)\//);
+                    if (m) _osdRtspPort = parseInt(m[1], 10) || 8554;
+                }
+                _osdRemoteClientsActive = ((st.clients_rtsp || 0) > 0) || ((st.clients_mjpeg || 0) > 0);
+            }).catch(() => {});
+        }
+        _pollOsdClientStatus();
+        setInterval(_pollOsdClientStatus, 1200);
 
         function toggleOsdVideoMode() {
             if (cameraMode === 'fpv_osd') {
@@ -13568,20 +13565,25 @@ body:not(.dark-mode) .msg-toast-ticker {
         }
         window.openSeparateOsdTab = openSeparateOsdTab;
 
-        function renderOsdVideoOverlay() {
-            const cvs = document.getElementById('osd-video-canvas');
-            if (!cvs || cameraMode !== 'fpv_osd') return;
-            const w = Math.max(1, window.innerWidth);
-            const h = Math.max(1, window.innerHeight);
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
-                cvs.width = Math.round(w * dpr);
-                cvs.height = Math.round(h * dpr);
+        function renderOsdVideoOverlay(targetCtx = null, targetW = 0, targetH = 0) {
+            let ctx = targetCtx;
+            let w = targetW;
+            let h = targetH;
+            if (!ctx) {
+                const cvs = document.getElementById('osd-video-canvas');
+                if (!cvs || cameraMode !== 'fpv_osd') return;
+                w = Math.max(1, window.innerWidth);
+                h = Math.max(1, window.innerHeight);
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
+                    cvs.width = Math.round(w * dpr);
+                    cvs.height = Math.round(h * dpr);
+                }
+                ctx = cvs.getContext('2d');
+                if (!ctx) return;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, w, h);
             }
-            const ctx = cvs.getContext('2d');
-            if (!ctx) return;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, w, h);
 
             const sv = (typeof latestStatusValues !== 'undefined' && latestStatusValues) ? latestStatusValues : {};
             const pitchDeg = (typeof sv.pitch === 'number') ? sv.pitch : ((typeof rawTargetRot !== 'undefined' ? rawTargetRot.x * 180 / Math.PI : 0));
@@ -13715,13 +13717,14 @@ body:not(.dark-mode) .msg-toast-ticker {
         window.renderOsdVideoOverlay = renderOsdVideoOverlay;
 
         function pushOsdStreamFrame() {
-            if (!_osdStreamEnabled || _osdStreamInFlight || cameraMode !== 'fpv_osd') return;
+            const shouldStream = _osdStreamEnabled || _osdRemoteClientsActive;
+            if (!shouldStream || _osdStreamInFlight) return;
             const now = performance.now();
             if (now - _osdLastPushMs < 66) return;
             _osdLastPushMs = now;
             if (typeof renderer === 'undefined' || !renderer || !renderer.domElement) return;
+            if (typeof scene === 'undefined' || typeof camera === 'undefined' || typeof vtolGroup === 'undefined') return;
             const glCanvas = renderer.domElement;
-            const osdCanvas = document.getElementById('osd-video-canvas');
             if (!_osdStreamCaptureCanvas) {
                 _osdStreamCaptureCanvas = document.createElement('canvas');
             }
@@ -13733,8 +13736,37 @@ body:not(.dark-mode) .msg-toast-ticker {
             }
             const octx = _osdStreamCaptureCanvas.getContext('2d');
             if (!octx) return;
-            octx.drawImage(glCanvas, 0, 0, outW, outH);
-            if (osdCanvas) octx.drawImage(osdCanvas, 0, 0, outW, outH);
+
+            if (cameraMode === 'fpv_osd') {
+                octx.drawImage(glCanvas, 0, 0, outW, outH);
+                renderOsdVideoOverlay(octx, outW, outH);
+            } else {
+                const savedPos = camera.position.clone();
+                const savedQuat = camera.quaternion.clone();
+                const savedUp = camera.up.clone();
+                const savedVis = vtolGroup.visible;
+
+                const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(vtolGroup.quaternion);
+                const upVec = new THREE.Vector3(0, 1, 0).applyQuaternion(vtolGroup.quaternion);
+                const noseOff = new THREE.Vector3(0, 0.25, 0.65).applyQuaternion(vtolGroup.quaternion);
+                vtolGroup.visible = false;
+                camera.position.copy(vtolGroup.position).add(noseOff);
+                camera.up.copy(upVec);
+                camera.lookAt(camera.position.clone().add(fwd.multiplyScalar(60.0)));
+                renderer.render(scene, camera);
+
+                octx.drawImage(glCanvas, 0, 0, outW, outH);
+                renderOsdVideoOverlay(octx, outW, outH);
+
+                camera.position.copy(savedPos);
+                camera.quaternion.copy(savedQuat);
+                camera.up.copy(savedUp);
+                vtolGroup.visible = savedVis;
+                if (cameraMode !== 'pure_2d') {
+                    renderer.render(scene, camera);
+                }
+            }
+
             _osdStreamInFlight = true;
             _osdStreamCaptureCanvas.toBlob((blob) => {
                 if (!blob) { _osdStreamInFlight = false; return; }
@@ -17489,9 +17521,11 @@ body:not(.dark-mode) .msg-toast-ticker {
             if (cameraMode !== 'pure_2d') {
                 renderer.render(scene, camera);
             }
-            if (cameraMode === 'fpv_osd') {
-                if (typeof renderOsdVideoOverlay === 'function') renderOsdVideoOverlay();
-                if (typeof pushOsdStreamFrame === 'function') pushOsdStreamFrame();
+            if (cameraMode === 'fpv_osd' && typeof renderOsdVideoOverlay === 'function') {
+                renderOsdVideoOverlay();
+            }
+            if (typeof pushOsdStreamFrame === 'function') {
+                pushOsdStreamFrame();
             }
 
             // Corv-GCS 3D Map & Tactical HUD per-frame rendering
